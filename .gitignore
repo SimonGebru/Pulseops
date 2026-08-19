@@ -31,3 +31,12 @@ coverage/
 
 # TypeScript
 *.tsbuildinfo
+
+# Prisma generated client
+apps/api/src/generated/prisma/
+
+# Prisma AI agent skills
+apps/api/.agents/
+apps/api/.claude/
+apps/api/.windsurf/
+apps/api/skills-lock.json

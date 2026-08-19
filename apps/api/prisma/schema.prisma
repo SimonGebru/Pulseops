@@ -1,0 +1,106 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id          String               @id @default(uuid())
+  name        String
+  email       String               @unique
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  memberships OrganizationMember[]
+}
+
+model Organization {
+  id        String               @id @default(uuid())
+  name      String
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
+  members   OrganizationMember[]
+  monitors  Monitor[]
+}
+
+model OrganizationMember {
+  id             String           @id @default(uuid())
+  userId         String
+  organizationId String
+  role           OrganizationRole @default(MEMBER)
+
+  user         User         @relation(fields: [userId], references: [id])
+  organization Organization @relation(fields: [organizationId], references: [id])
+
+  @@unique([userId, organizationId])
+}
+
+model Monitor {
+  id              String     @id @default(uuid())
+  organizationId  String
+  name            String
+  url             String
+  method          HttpMethod @default(GET)
+  intervalSeconds Int        @default(60)
+  timeoutMs       Int        @default(5000)
+  expectedStatus  Int        @default(200)
+  active          Boolean    @default(true)
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  organization Organization   @relation(fields: [organizationId], references: [id])
+  checks       MonitorCheck[]
+  incidents    Incident[]
+}
+
+model MonitorCheck {
+  id             String   @id @default(uuid())
+  monitorId      String
+  success        Boolean
+  statusCode     Int?
+  responseTimeMs Int?
+  errorType      String?
+  errorMessage   String?
+  checkedAt      DateTime @default(now())
+
+  monitor Monitor @relation(fields: [monitorId], references: [id])
+}
+
+model Incident {
+  id         String         @id @default(uuid())
+  monitorId  String
+  status     IncidentStatus @default(OPEN)
+  reason     String?
+  startedAt  DateTime       @default(now())
+  resolvedAt DateTime?
+  createdAt  DateTime       @default(now())
+
+  monitor Monitor @relation(fields: [monitorId], references: [id])
+}
+
+enum OrganizationRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+enum HttpMethod {
+  GET
+  POST
+  PUT
+  PATCH
+  DELETE
+  HEAD
+}
+
+enum IncidentStatus {
+  OPEN
+  RESOLVED
+}
