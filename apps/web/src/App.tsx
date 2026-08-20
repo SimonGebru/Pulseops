@@ -1,31 +1,39 @@
-import { useEffect, useState } from "react";
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+} from "react-router-dom";
 
-type ApiStatus = {
-  status: string;
-  service: string;
-};
+import DashboardPage from "./pages/DashboardPage";
+import LoginPage from "./pages/LoginPage";
+import RegisterPage from "./pages/RegisterPage";
+
+import { AuthProvider } from "./auth/AuthContext";
+import ProtectedRoute from "./components/ProtectedRoute";
 
 function App() {
-  const [apiStatus, setApiStatus] = useState<ApiStatus | null>(null);
-
-  useEffect(() => {
-    const checkApi = async () => {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/health`);
-
-      const data = await response.json();
-
-      setApiStatus(data);
-    };
-
-    checkApi();
-  }, []);
-
   return (
-    <main>
-      <h1>PulseOps</h1>
+    <BrowserRouter>
+      <AuthProvider>
+        <Routes>
+          <Route path="/" element={<Navigate to="/login" replace />} />
 
-      <p>API status: {apiStatus ? apiStatus.status : "Checking..."}</p>
-    </main>
+          <Route path="/login" element={<LoginPage />} />
+
+          <Route path="/register" element={<RegisterPage />} />
+
+          <Route
+            path="/app"
+            element={
+              <ProtectedRoute>
+                <DashboardPage />
+              </ProtectedRoute>
+            }
+          />
+        </Routes>
+      </AuthProvider>
+    </BrowserRouter>
   );
 }
 

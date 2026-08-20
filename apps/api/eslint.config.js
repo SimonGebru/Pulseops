@@ -12,6 +12,9 @@ export default tseslint.config(
     files: ["**/*.ts"],
     languageOptions: {
       globals: globals.node,
+      parserOptions: {
+        tsconfigRootDir: import.meta.dirname,
+      },
     },
-  }
+  },
 );

@@ -1,16 +1,22 @@
+import bcrypt from "bcrypt";
 import { prisma } from "../src/lib/prisma.js";
 
 async function main() {
+  const passwordHash = await bcrypt.hash("demo12345", 12);
+
   const demoUser = await prisma.user.upsert({
     where: {
       email: "demo@pulseops.local",
     },
 
-    update: {},
+    update: {
+      passwordHash,
+    },
 
     create: {
       name: "PulseOps Demo",
       email: "demo@pulseops.local",
+      passwordHash,
 
       memberships: {
         create: {
