@@ -511,5 +511,303 @@ it("rejects invalid monitor updates", async () => {
   expect(response.status).toBe(400);
   expect(response.body.error.code).toBe("VALIDATION_ERROR");
 });
+
+it("runs a monitor check on demand", async () => {
+  const agent = request.agent(app);
+
+  const registerResponse = await agent
+    .post("/auth/register")
+    .send({
+      name: "Simon",
+      email: "simon@example.com",
+      password: "password123",
+    });
+
+  const organizationId =
+    registerResponse.body.data.user.memberships[0].organization.id;
+
+  await agent.post("/auth/login").send({
+    email: "simon@example.com",
+    password: "password123",
+  });
+
+  const createResponse = await agent
+    .post(`/organizations/${organizationId}/monitors`)
+    .send({
+      name: "PulseOps API",
+      url: "https://example.com",
+      method: "GET",
+      timeoutMs: 5000,
+      expectedStatus: 200,
+    });
+
+  const monitorId = createResponse.body.data.monitor.id;
+
+  const response = await agent.post(
+    `/organizations/${organizationId}/monitors/${monitorId}/check`,
+  );
+
+  expect(response.status).toBe(201);
+
+  expect(response.body.data.check).toMatchObject({
+    monitorId,
+    success: true,
+    statusCode: 200,
+  });
+
+  expect(
+    response.body.data.check.responseTimeMs,
+  ).toBeGreaterThanOrEqual(0);
+
+  const savedChecks = await prisma.monitorCheck.findMany({
+    where: {
+      monitorId,
+    },
+  });
+
+  expect(savedChecks).toHaveLength(1);
 });
+it("returns statistics for a monitor", async () => {
+  const agent = request.agent(app);
+
+  const registerResponse = await agent
+    .post("/auth/register")
+    .send({
+      name: "Simon",
+      email: "simon@example.com",
+      password: "password123",
+    });
+
+  const organizationId =
+    registerResponse.body.data.user.memberships[0].organization.id;
+
+  await agent.post("/auth/login").send({
+    email: "simon@example.com",
+    password: "password123",
+  });
+
+  const createResponse = await agent
+    .post(`/organizations/${organizationId}/monitors`)
+    .send({
+      name: "Production API",
+      url: "https://example.com",
+    });
+
+  const monitorId = createResponse.body.data.monitor.id;
+
+  await prisma.monitorCheck.createMany({
+    data: [
+      {
+        monitorId,
+        success: true,
+        statusCode: 200,
+        responseTimeMs: 100,
+      },
+      {
+        monitorId,
+        success: true,
+        statusCode: 200,
+        responseTimeMs: 200,
+      },
+      {
+        monitorId,
+        success: false,
+        statusCode: 500,
+        responseTimeMs: 300,
+        errorType: "STATUS_MISMATCH",
+      },
+    ],
+  });
+
+  const response = await agent.get(
+    `/organizations/${organizationId}/monitors/${monitorId}/stats`,
+  );
+
+  expect(response.status).toBe(200);
+
+  expect(response.body.data.stats).toMatchObject({
+    totalChecks: 3,
+    successfulChecks: 2,
+    failedChecks: 1,
+    uptimePercentage: 66.67,
+    averageResponseTimeMs: 200,
+  });
+
+  expect(response.body.data.stats.latestCheck).not.toBeNull();
+});
+it("does not return statistics for a monitor from another organization", async () => {
+  const simonAgent = request.agent(app);
+  const annaAgent = request.agent(app);
+
+  const simonResponse = await simonAgent
+    .post("/auth/register")
+    .send({
+      name: "Simon",
+      email: "simon@example.com",
+      password: "password123",
+    });
+
+  const annaResponse = await annaAgent
+    .post("/auth/register")
+    .send({
+      name: "Anna",
+      email: "anna@example.com",
+      password: "password123",
+    });
+
+  const simonOrganizationId =
+    simonResponse.body.data.user.memberships[0].organization.id;
+
+  const annaOrganizationId =
+    annaResponse.body.data.user.memberships[0].organization.id;
+
+  await simonAgent.post("/auth/login").send({
+    email: "simon@example.com",
+    password: "password123",
+  });
+
+  await annaAgent.post("/auth/login").send({
+    email: "anna@example.com",
+    password: "password123",
+  });
+
+  const annaMonitorResponse = await annaAgent
+    .post(`/organizations/${annaOrganizationId}/monitors`)
+    .send({
+      name: "Anna API",
+      url: "https://example.com",
+    });
+
+  const annaMonitorId =
+    annaMonitorResponse.body.data.monitor.id;
+
+  const response = await simonAgent.get(
+    `/organizations/${simonOrganizationId}/monitors/${annaMonitorId}/stats`,
+  );
+
+  expect(response.status).toBe(404);
+  expect(response.body.error.code).toBe("MONITOR_NOT_FOUND");
+});
+it("returns monitor check history", async () => {
+  const agent = request.agent(app);
+
+  const registerResponse = await agent
+    .post("/auth/register")
+    .send({
+      name: "Simon",
+      email: "simon@example.com",
+      password: "password123",
+    });
+
+  const organizationId =
+    registerResponse.body.data.user.memberships[0].organization.id;
+
+  await agent.post("/auth/login").send({
+    email: "simon@example.com",
+    password: "password123",
+  });
+
+  const createResponse = await agent
+    .post(`/organizations/${organizationId}/monitors`)
+    .send({
+      name: "Production API",
+      url: "https://example.com",
+    });
+
+  const monitorId =
+    createResponse.body.data.monitor.id;
+
+  await prisma.monitorCheck.createMany({
+  data: [
+    {
+      monitorId,
+      success: true,
+      statusCode: 200,
+      responseTimeMs: 120,
+      checkedAt: new Date("2026-08-21T10:00:00Z"),
+    },
+    {
+      monitorId,
+      success: false,
+      statusCode: 500,
+      responseTimeMs: 400,
+      errorType: "STATUS_MISMATCH",
+      checkedAt: new Date("2026-08-21T10:01:00Z"),
+    },
+  ],
+});
+
+  const response = await agent.get(
+    `/organizations/${organizationId}/monitors/${monitorId}/history`,
+  );
+
+  expect(response.status).toBe(200);
+
+  expect(response.body.data.history).toHaveLength(2);
+
+  expect(response.body.data.history[0]).toMatchObject({
+    success: false,
+    statusCode: 500,
+  });
+  });
+
+  it("does not return history for another organization's monitor", async () => {
+  const simonAgent = request.agent(app);
+  const annaAgent = request.agent(app);
+
+  const simonResponse = await simonAgent
+    .post("/auth/register")
+    .send({
+      name: "Simon",
+      email: "simon@example.com",
+      password: "password123",
+    });
+
+  const annaResponse = await annaAgent
+    .post("/auth/register")
+    .send({
+      name: "Anna",
+      email: "anna@example.com",
+      password: "password123",
+    });
+
+  const simonOrganizationId =
+    simonResponse.body.data.user.memberships[0].organization.id;
+
+  const annaOrganizationId =
+    annaResponse.body.data.user.memberships[0].organization.id;
+
+  await annaAgent.post("/auth/login").send({
+    email: "anna@example.com",
+    password: "password123",
+  });
+
+  const annaMonitorResponse = await annaAgent
+    .post(`/organizations/${annaOrganizationId}/monitors`)
+    .send({
+      name: "Anna API",
+      url: "https://example.com",
+    });
+
+  const annaMonitorId =
+    annaMonitorResponse.body.data.monitor.id;
+
+  await simonAgent.post("/auth/login").send({
+    email: "simon@example.com",
+    password: "password123",
+  });
+
+  const response = await simonAgent.get(
+    `/organizations/${simonOrganizationId}/monitors/${annaMonitorId}/history`,
+  );
+
+  expect(response.status).toBe(404);
+
+  expect(response.body.error.code).toBe(
+    "MONITOR_NOT_FOUND",
+  );
+});
+});
+
+
 

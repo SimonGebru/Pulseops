@@ -81,11 +81,21 @@ function EditMonitorForm({
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <h3>Edit monitor</h3>
-
+  <div className="edit-monitor-panel">
+    <div className="edit-monitor-panel__header">
       <div>
-        <label htmlFor={`edit-name-${monitor.id}`}>Name</label>
+        <p className="monitor-form-card__eyebrow">Configuration</p>
+        <h3 className="edit-monitor-panel__title">
+          Edit monitor
+        </h3>
+      </div>
+    </div>
+
+    <form className="monitor-form" onSubmit={handleSubmit}>
+      <div className="form-field form-field--wide">
+        <label htmlFor={`edit-name-${monitor.id}`}>
+          Name
+        </label>
         <input
           id={`edit-name-${monitor.id}`}
           value={name}
@@ -94,8 +104,10 @@ function EditMonitorForm({
         />
       </div>
 
-      <div>
-        <label htmlFor={`edit-url-${monitor.id}`}>URL</label>
+      <div className="form-field form-field--wide">
+        <label htmlFor={`edit-url-${monitor.id}`}>
+          URL
+        </label>
         <input
           id={`edit-url-${monitor.id}`}
           type="url"
@@ -105,8 +117,10 @@ function EditMonitorForm({
         />
       </div>
 
-      <div>
-        <label htmlFor={`edit-method-${monitor.id}`}>Method</label>
+      <div className="form-field">
+        <label htmlFor={`edit-method-${monitor.id}`}>
+          Method
+        </label>
         <select
           id={`edit-method-${monitor.id}`}
           value={method}
@@ -121,9 +135,9 @@ function EditMonitorForm({
         </select>
       </div>
 
-      <div>
+      <div className="form-field">
         <label htmlFor={`edit-interval-${monitor.id}`}>
-          Interval (seconds)
+          Interval
         </label>
         <input
           id={`edit-interval-${monitor.id}`}
@@ -136,11 +150,12 @@ function EditMonitorForm({
           }
           required
         />
+        <span className="form-field__hint">Seconds</span>
       </div>
 
-      <div>
+      <div className="form-field">
         <label htmlFor={`edit-timeout-${monitor.id}`}>
-          Timeout (ms)
+          Timeout
         </label>
         <input
           id={`edit-timeout-${monitor.id}`}
@@ -151,9 +166,10 @@ function EditMonitorForm({
           onChange={(event) => setTimeoutMs(event.target.value)}
           required
         />
+        <span className="form-field__hint">Milliseconds</span>
       </div>
 
-      <div>
+      <div className="form-field">
         <label htmlFor={`edit-status-${monitor.id}`}>
           Expected status
         </label>
@@ -170,17 +186,32 @@ function EditMonitorForm({
         />
       </div>
 
-      {error && <p>{error}</p>}
+      {error && (
+        <p className="form-message form-message--error">
+          {error}
+        </p>
+      )}
 
-      <button type="submit" disabled={isSubmitting}>
-        {isSubmitting ? "Saving..." : "Save changes"}
-      </button>
+      <div className="monitor-form__actions">
+        <button
+          type="button"
+          className="button button--secondary"
+          onClick={onCancel}
+        >
+          Cancel
+        </button>
 
-      <button type="button" onClick={onCancel}>
-        Cancel
-      </button>
+        <button
+          type="submit"
+          className="button button--primary"
+          disabled={isSubmitting}
+        >
+          {isSubmitting ? "Saving..." : "Save changes"}
+        </button>
+      </div>
     </form>
-  );
+  </div>
+);
 }
 
 export default EditMonitorForm;

@@ -67,95 +67,120 @@ function CreateMonitorForm({
   }
 
   return (
-    <section>
-      <h2>Add monitor</h2>
+  <section className="monitor-form-card">
+    <div className="monitor-form-card__header">
+      <div>
+        <p className="monitor-form-card__eyebrow">Monitor setup</p>
+        <h2 className="monitor-form-card__title">Add monitor</h2>
+        <p className="monitor-form-card__description">
+          Configure an endpoint for uptime monitoring.
+        </p>
+      </div>
+    </div>
 
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label htmlFor="monitor-name">Name</label>
-          <input
-            id="monitor-name"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            required
-          />
-        </div>
+    <form className="monitor-form" onSubmit={handleSubmit}>
+      <div className="form-field form-field--wide">
+        <label htmlFor="monitor-name">Name</label>
+        <input
+          id="monitor-name"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          placeholder="Production API"
+          required
+        />
+      </div>
 
-        <div>
-          <label htmlFor="monitor-url">URL</label>
-          <input
-            id="monitor-url"
-            type="url"
-            value={url}
-            onChange={(event) => setUrl(event.target.value)}
-            placeholder="https://example.com/health"
-            required
-          />
-        </div>
+      <div className="form-field form-field--wide">
+        <label htmlFor="monitor-url">URL</label>
+        <input
+          id="monitor-url"
+          type="url"
+          value={url}
+          onChange={(event) => setUrl(event.target.value)}
+          placeholder="https://api.example.com/health"
+          required
+        />
+      </div>
 
-        <div>
-          <label htmlFor="monitor-method">Method</label>
-          <select
-            id="monitor-method"
-            value={method}
-            onChange={(event) => setMethod(event.target.value)}
-          >
-            <option value="GET">GET</option>
-            <option value="POST">POST</option>
-            <option value="PUT">PUT</option>
-            <option value="PATCH">PATCH</option>
-            <option value="DELETE">DELETE</option>
-            <option value="HEAD">HEAD</option>
-          </select>
-        </div>
+      <div className="form-field">
+        <label htmlFor="monitor-method">Method</label>
+        <select
+          id="monitor-method"
+          value={method}
+          onChange={(event) => setMethod(event.target.value)}
+        >
+          <option value="GET">GET</option>
+          <option value="POST">POST</option>
+          <option value="PUT">PUT</option>
+          <option value="PATCH">PATCH</option>
+          <option value="DELETE">DELETE</option>
+          <option value="HEAD">HEAD</option>
+        </select>
+      </div>
 
-        <div>
-          <label htmlFor="monitor-interval">Interval (seconds)</label>
-          <input
-            id="monitor-interval"
-            type="number"
-            min="30"
-            max="86400"
-            value={intervalSeconds}
-            onChange={(event) => setIntervalSeconds(event.target.value)}
-            required
-          />
-        </div>
+      <div className="form-field">
+        <label htmlFor="monitor-interval">Interval</label>
+        <input
+          id="monitor-interval"
+          type="number"
+          min="30"
+          max="86400"
+          value={intervalSeconds}
+          onChange={(event) =>
+            setIntervalSeconds(event.target.value)
+          }
+          required
+        />
+        <span className="form-field__hint">Seconds</span>
+      </div>
 
-        <div>
-          <label htmlFor="monitor-timeout">Timeout (ms)</label>
-          <input
-            id="monitor-timeout"
-            type="number"
-            min="500"
-            max="30000"
-            value={timeoutMs}
-            onChange={(event) => setTimeoutMs(event.target.value)}
-            required
-          />
-        </div>
+      <div className="form-field">
+        <label htmlFor="monitor-timeout">Timeout</label>
+        <input
+          id="monitor-timeout"
+          type="number"
+          min="500"
+          max="30000"
+          value={timeoutMs}
+          onChange={(event) => setTimeoutMs(event.target.value)}
+          required
+        />
+        <span className="form-field__hint">Milliseconds</span>
+      </div>
 
-        <div>
-          <label htmlFor="monitor-status">Expected status</label>
-          <input
-            id="monitor-status"
-            type="number"
-            min="100"
-            max="599"
-            value={expectedStatus}
-            onChange={(event) => setExpectedStatus(event.target.value)}
-            required
-          />
-        </div>
+      <div className="form-field">
+        <label htmlFor="monitor-status">Expected status</label>
+        <input
+          id="monitor-status"
+          type="number"
+          min="100"
+          max="599"
+          value={expectedStatus}
+          onChange={(event) =>
+            setExpectedStatus(event.target.value)
+          }
+          required
+        />
+      </div>
 
-        {error && <p>{error}</p>}
+      {error && (
+        <p className="form-message form-message--error">
+          {error}
+        </p>
+      )}
 
-        <button type="submit" disabled={isSubmitting}>
+      <div className="monitor-form__actions">
+        <button
+          type="submit"
+          className="button button--primary"
+          disabled={isSubmitting}
+        >
           {isSubmitting ? "Creating..." : "Create monitor"}
         </button>
-      </form>
-    </section>
-  );
+      </div>
+    </form>
+  </section>
+);
 }
 
 export default CreateMonitorForm;

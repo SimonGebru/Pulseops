@@ -7,6 +7,9 @@ import {
   createMonitorSchema,
   updateMonitorSchema,
 } from "../schemas/monitor.schema.js";
+import { runMonitorCheck } from "../services/runMonitorCheck.service.js";
+import { getMonitorStats } from "../services/monitorStats.service.js";
+import { getMonitorHistory } from "../services/monitorHistory.service.js";
 
 const monitorRouter = Router({
   mergeParams: true,
@@ -53,6 +56,14 @@ monitorRouter.get("/", async (req, res) => {
     },
     orderBy: {
       createdAt: "desc",
+    },
+    include: {
+      checks: {
+        orderBy: {
+          checkedAt: "desc",
+        },
+        take: 1,
+      },
     },
   });
 
@@ -192,4 +203,95 @@ monitorRouter.patch("/:monitorId", async (req, res) => {
     },
   });
 });
+monitorRouter.post("/:monitorId/check", async (req, res) => {
+  const { organizationId, monitorId } = req.params;
+
+  const monitor = await prisma.monitor.findFirst({
+    where: {
+      id: monitorId,
+      organizationId,
+    },
+  });
+
+  if (!monitor) {
+    return res.status(404).json({
+      error: {
+        code: "MONITOR_NOT_FOUND",
+        message: "Monitor not found",
+      },
+    });
+  }
+
+  const check = await runMonitorCheck({
+    monitorId: monitor.id,
+  });
+
+  return res.status(201).json({
+    data: {
+      check,
+    },
+  });
+});
+monitorRouter.get("/:monitorId/stats", async (req, res) => {
+  const { organizationId, monitorId } = req.params;
+
+  const monitor = await prisma.monitor.findFirst({
+    where: {
+      id: monitorId,
+      organizationId,
+    },
+  });
+
+  if (!monitor) {
+    return res.status(404).json({
+      error: {
+        code: "MONITOR_NOT_FOUND",
+        message: "Monitor not found",
+      },
+    });
+  }
+
+  const stats = await getMonitorStats({
+    monitorId: monitor.id,
+  });
+
+  return res.status(200).json({
+    data: {
+      stats,
+    },
+  });
+});
+
+monitorRouter.get(
+  "/:monitorId/history",
+  async (req, res) => {
+    const { organizationId, monitorId } = req.params;
+
+    const monitor = await prisma.monitor.findFirst({
+      where: {
+        id: monitorId,
+        organizationId,
+      },
+    });
+
+    if (!monitor) {
+      return res.status(404).json({
+        error: {
+          code: "MONITOR_NOT_FOUND",
+          message: "Monitor not found",
+        },
+      });
+    }
+
+    const history = await getMonitorHistory({
+      monitorId: monitor.id,
+    });
+
+    return res.status(200).json({
+      data: {
+        history,
+      },
+    });
+  },
+);
 export default monitorRouter;
