@@ -39,6 +39,21 @@ type Monitor = {
   checks: MonitorCheck[];
 };
 
+type Incident = {
+  id: string;
+  monitorId: string;
+  status: "OPEN" | "RESOLVED";
+  reason: string | null;
+  startedAt: string;
+  resolvedAt: string | null;
+  createdAt: string;
+  monitor: {
+    id: string;
+    name: string;
+    url: string;
+  };
+};
+
 function DashboardPage() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
@@ -66,6 +81,8 @@ function DashboardPage() {
   const [monitorHistory, setMonitorHistory] = useState<
   Record<string, MonitorCheck[]>
 >({});
+
+const [incidents, setIncidents] = useState<Incident[]>([]);
 
 const [expandedHistoryId, setExpandedHistoryId] =
   useState<string | null>(null);
@@ -123,6 +140,28 @@ const [expandedHistoryId, setExpandedHistoryId] =
     // History failure should not break dashboard
   }
 }
+async function loadIncidents() {
+  if (!organizationId) {
+    return;
+  }
+
+  try {
+    const response = await apiRequest(
+      `/organizations/${organizationId}/incidents`,
+    );
+
+    const data = await response.json();
+    console.log("INCIDENT RESPONSE:", data);
+
+    if (!response.ok) {
+      return;
+    }
+
+    setIncidents(data.data.incidents as Incident[]);
+  } catch {
+    // Incident loading should not break dashboard
+  }
+}
 
   async function loadMonitors() {
     if (!organizationId) {
@@ -157,11 +196,12 @@ const [expandedHistoryId, setExpandedHistoryId] =
 
       setLatestChecks(loadedLatestChecks);
 
-      await Promise.all(
-        loadedMonitors.map((monitor) =>
-          loadMonitorStats(monitor.id),
-        ),
-      );
+      await Promise.all([
+  ...loadedMonitors.map((monitor) =>
+    loadMonitorStats(monitor.id),
+  ),
+  loadIncidents(),
+]);
     } catch {
       setError("Could not connect to the server");
     } finally {
@@ -342,11 +382,69 @@ if (expandedHistoryId === monitor.id) {
       {error && <p>{error}</p>}
 
       {organizationId && (
-        <CreateMonitorForm
-          organizationId={organizationId}
-          onCreated={loadMonitors}
-        />
-      )}
+  <CreateMonitorForm
+    organizationId={organizationId}
+    onCreated={loadMonitors}
+  />
+)}
+
+{incidents.length > 0 && (
+  <section className="incidents-section">
+    <div className="section-header">
+      <div>
+        <h2 className="section-header__title">
+          Active incidents
+        </h2>
+
+        <p className="section-header__description">
+          Problems detected on your monitored services.
+        </p>
+      </div>
+    </div>
+
+    <div className="incidents-list">
+      {incidents.map((incident) => (
+        <article
+          className="incident-card"
+          key={incident.id}
+        >
+          <div className="incident-card__header">
+            <h3>
+  {incident.monitor.name}
+</h3>
+
+            <span className="status-badge status-badge--down">
+              {incident.status}
+            </span>
+          </div>
+
+          <div className="incident-card__details">
+            <p>
+              Reason:{" "}
+              {incident.reason ?? "Unknown"}
+            </p>
+
+            <p>
+              Started:{" "}
+              {new Date(
+                incident.startedAt,
+              ).toLocaleString()}
+            </p>
+
+            {incident.resolvedAt && (
+              <p>
+                Resolved:{" "}
+                {new Date(
+                  incident.resolvedAt,
+                ).toLocaleString()}
+              </p>
+            )}
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+)}
 
       <section className="monitors-section">
         <div className="section-header">

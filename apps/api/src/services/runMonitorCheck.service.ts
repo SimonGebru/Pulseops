@@ -1,4 +1,5 @@
 import { prisma } from "../lib/prisma.js";
+import { evaluateIncidentState } from "./incidentEngine.service.js";
 import { executeHttpCheck } from "./httpCheck.service.js";
 
 type RunMonitorCheckInput = {
@@ -35,6 +36,62 @@ export async function runMonitorCheck({
       errorMessage: result.errorMessage,
     },
   });
+
+  const openIncident = await prisma.incident.findFirst({
+    where: {
+      monitorId: monitor.id,
+      status: "OPEN",
+    },
+    orderBy: {
+      startedAt: "desc",
+    },
+  });
+
+  const incidentState = evaluateIncidentState({
+    checkSuccess: result.success,
+    consecutiveFailures: monitor.consecutiveFailures,
+    consecutiveSuccesses: monitor.consecutiveSuccesses,
+    incidentOpen: Boolean(openIncident),
+  });
+
+  await prisma.monitor.update({
+    where: {
+      id: monitor.id,
+    },
+    data: {
+      consecutiveFailures:
+        incidentState.consecutiveFailures,
+      consecutiveSuccesses:
+        incidentState.consecutiveSuccesses,
+    },
+  });
+
+  if (incidentState.shouldOpenIncident) {
+    await prisma.incident.create({
+      data: {
+        monitorId: monitor.id,
+        status: "OPEN",
+        reason:
+          result.errorType ??
+          `Monitor failed ${incidentState.consecutiveFailures} consecutive checks`,
+      },
+    });
+  }
+
+  if (
+    incidentState.shouldResolveIncident &&
+    openIncident
+  ) {
+    await prisma.incident.update({
+      where: {
+        id: openIncident.id,
+      },
+      data: {
+        status: "RESOLVED",
+        resolvedAt: new Date(),
+      },
+    });
+  }
 
   return check;
 }

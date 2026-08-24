@@ -59,6 +59,8 @@ model Monitor {
   organization Organization   @relation(fields: [organizationId], references: [id])
   checks       MonitorCheck[]
   incidents    Incident[]
+  consecutiveFailures Int @default(0)
+  consecutiveSuccesses Int @default(0)
 }
 
 model MonitorCheck {
