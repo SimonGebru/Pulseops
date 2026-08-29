@@ -4,9 +4,9 @@ services:
     container_name: pulseops-postgres
 
     environment:
-      POSTGRES_USER: pulseops
-      POSTGRES_PASSWORD: pulseops
-      POSTGRES_DB: pulseops
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
 
     ports:
       - "127.0.0.1:5433:5432"
@@ -14,5 +14,63 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql
 
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+    networks:
+      - pulseops-network
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+
+    container_name: pulseops-api
+
+    env_file:
+      - ./apps/api/.env
+
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      PORT: ${API_PORT}
+
+    ports:
+      - "${API_PORT}:${API_PORT}"
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    networks:
+      - pulseops-network
+
+  worker:
+    build:
+      context: .
+      dockerfile: apps/worker/Dockerfile
+
+    container_name: pulseops-worker
+
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    networks:
+      - pulseops-network
+
 volumes:
   postgres_data:
+
+networks:
+  pulseops-network:
+    driver: bridge
