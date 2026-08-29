@@ -7,11 +7,12 @@
     "packages/*"
   ],
   "scripts": {
-    "dev:web": "npm run dev --workspace=web",
-    "dev:api": "npm run dev --workspace=api",
-    "format": "prettier . --write",
-    "format:check": "prettier . --check"
-  },
+  "dev:web": "npm run dev --workspace=web",
+  "dev:api": "npm run dev --workspace=api",
+  "dev:worker": "npm run dev --workspace=worker",
+  "format": "prettier . --write",
+  "format:check": "prettier . --check"
+},
   "devDependencies": {
     "prettier": "^3.9.6"
   }

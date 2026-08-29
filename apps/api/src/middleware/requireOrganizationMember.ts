@@ -3,7 +3,7 @@ import type { NextFunction, Request, Response } from "express";
 import { prisma } from "../lib/prisma.js";
 
 export async function requireOrganizationMember(
-  req: Request,
+  req: Request<{ organizationId: string }>,
   res: Response,
   next: NextFunction,
 ) {

@@ -10,7 +10,7 @@ import {
 } from "vitest";
 
 import { prisma } from "../lib/prisma.js";
-import { runMonitorCheck } from "../services/runMonitorCheck.service.js";
+import { runMonitorCheck } from "@pulseops/monitoring";
 
 let server: http.Server;
 let baseUrl: string;

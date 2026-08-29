@@ -8,7 +8,7 @@ import {
   it,
 } from "vitest";
 
-import { executeHttpCheck } from "../services/httpCheck.service.js";
+import { executeHttpCheck } from "./httpCheck.js";
 
 let server: http.Server;
 let baseUrl: string;

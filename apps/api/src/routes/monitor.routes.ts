@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type Request } from "express";
 
 import { prisma } from "../lib/prisma.js";
 import { requireAuth } from "../middleware/requireAuth.js";
@@ -7,7 +7,7 @@ import {
   createMonitorSchema,
   updateMonitorSchema,
 } from "../schemas/monitor.schema.js";
-import { runMonitorCheck } from "../services/runMonitorCheck.service.js";
+import { runMonitorCheck } from "@pulseops/monitoring";
 import { getMonitorStats } from "../services/monitorStats.service.js";
 import { getMonitorHistory } from "../services/monitorHistory.service.js";
 
@@ -18,7 +18,12 @@ const monitorRouter = Router({
 monitorRouter.use(requireAuth);
 monitorRouter.use(requireOrganizationMember);
 
-monitorRouter.post("/", async (req, res) => {
+monitorRouter.post(
+  "/",
+  async (
+    req: Request<{ organizationId: string }>,
+    res,
+  ) => {
   const result = createMonitorSchema.safeParse(req.body);
 
   if (!result.success) {
@@ -47,7 +52,12 @@ monitorRouter.post("/", async (req, res) => {
   });
 });
 
-monitorRouter.get("/", async (req, res) => {
+monitorRouter.get(
+  "/",
+  async (
+    req: Request<{ organizationId: string }>,
+    res,
+  ) => {
   const { organizationId } = req.params;
 
   const monitors = await prisma.monitor.findMany({
@@ -73,7 +83,13 @@ monitorRouter.get("/", async (req, res) => {
     },
   });
 });
-monitorRouter.patch("/:monitorId/active", async (req, res) => {
+monitorRouter.patch("/:monitorId/active", async (
+    req: Request<{
+      organizationId: string;
+      monitorId: string;
+    }>,
+    res,
+  ) => {
   const { organizationId, monitorId } = req.params;
   const { active } = req.body;
 
@@ -117,7 +133,13 @@ monitorRouter.patch("/:monitorId/active", async (req, res) => {
     },
   });
 });
-monitorRouter.delete("/:monitorId", async (req, res) => {
+monitorRouter.delete("/:monitorId", async (
+    req: Request<{
+      organizationId: string;
+      monitorId: string;
+    }>,
+    res,
+  ) => {
   const { organizationId, monitorId } = req.params;
 
   const existingMonitor = await prisma.monitor.findFirst({
@@ -159,7 +181,13 @@ monitorRouter.delete("/:monitorId", async (req, res) => {
   return res.status(204).send();
 });
 
-monitorRouter.patch("/:monitorId", async (req, res) => {
+monitorRouter.patch("/:monitorId", async (
+    req: Request<{
+      organizationId: string;
+      monitorId: string;
+    }>,
+    res,
+  ) => {
   const { organizationId, monitorId } = req.params;
 
   const result = updateMonitorSchema.safeParse(req.body);
@@ -191,11 +219,15 @@ monitorRouter.patch("/:monitorId", async (req, res) => {
   }
 
   const monitor = await prisma.monitor.update({
-    where: {
-      id: monitorId,
-    },
-    data: result.data,
-  });
+  where: {
+    id: monitorId,
+  },
+  data: Object.fromEntries(
+    Object.entries(result.data).filter(
+      ([, value]) => value !== undefined,
+    ),
+  ),
+});
 
   return res.status(200).json({
     data: {
@@ -203,7 +235,13 @@ monitorRouter.patch("/:monitorId", async (req, res) => {
     },
   });
 });
-monitorRouter.post("/:monitorId/check", async (req, res) => {
+monitorRouter.post("/:monitorId/check", async (
+    req: Request<{
+      organizationId: string;
+      monitorId: string;
+    }>,
+    res,
+  ) => {
   const { organizationId, monitorId } = req.params;
 
   const monitor = await prisma.monitor.findFirst({
@@ -232,7 +270,13 @@ monitorRouter.post("/:monitorId/check", async (req, res) => {
     },
   });
 });
-monitorRouter.get("/:monitorId/stats", async (req, res) => {
+monitorRouter.get("/:monitorId/stats", async (
+    req: Request<{
+      organizationId: string;
+      monitorId: string;
+    }>,
+    res,
+  ) => {
   const { organizationId, monitorId } = req.params;
 
   const monitor = await prisma.monitor.findFirst({
@@ -264,7 +308,13 @@ monitorRouter.get("/:monitorId/stats", async (req, res) => {
 
 monitorRouter.get(
   "/:monitorId/history",
-  async (req, res) => {
+  async (
+    req: Request<{
+      organizationId: string;
+      monitorId: string;
+    }>,
+    res,
+  ) => {
     const { organizationId, monitorId } = req.params;
 
     const monitor = await prisma.monitor.findFirst({

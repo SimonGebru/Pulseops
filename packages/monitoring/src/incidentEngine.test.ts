@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { evaluateIncidentState } from "../services/incidentEngine.service.js";
+import { evaluateIncidentState } from "./incidentEngine.js";
 
 describe("evaluateIncidentState", () => {
   it("increments consecutive failures and resets successes", () => {

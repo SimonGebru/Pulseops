@@ -1,6 +1,7 @@
-import { prisma } from "../lib/prisma.js";
-import { evaluateIncidentState } from "./incidentEngine.service.js";
-import { executeHttpCheck } from "./httpCheck.service.js";
+import { prisma } from "@pulseops/database";
+
+import { evaluateIncidentState } from "./incidentEngine.js";
+import { executeHttpCheck } from "./httpCheck.js";
 
 type RunMonitorCheckInput = {
   monitorId: string;

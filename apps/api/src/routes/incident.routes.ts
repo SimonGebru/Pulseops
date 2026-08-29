@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type Request } from "express";
 
 import { requireAuth } from "../middleware/requireAuth.js";
 import { requireOrganizationMember } from "../middleware/requireOrganizationMember.js";
@@ -15,7 +15,12 @@ incidentRouter.use(requireAuth);
 incidentRouter.use(requireOrganizationMember);
 
 
-incidentRouter.get("/", async (req, res) => {
+incidentRouter.get(
+  "/",
+  async (
+    req: Request<{ organizationId: string }>,
+    res,
+  ) => {
   const { organizationId } = req.params;
 
   const incidents = await getOrganizationIncidents(
@@ -32,7 +37,13 @@ incidentRouter.get("/", async (req, res) => {
 
 incidentRouter.get(
   "/monitor/:monitorId",
-  async (req, res) => {
+  async (
+  req: Request<{
+    organizationId: string;
+    monitorId: string;
+  }>,
+  res,
+) => {
     const { organizationId, monitorId } = req.params;
 
     const incidents = await getMonitorIncidents(

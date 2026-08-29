@@ -10,7 +10,9 @@ organizationRouter.get(
   requireAuth,
   async (req, res) => {
     const userId = res.locals.userId as string;
-    const { organizationId } = req.params;
+   const { organizationId } = req.params as {
+  organizationId: string;
+};
 
     const membership = await prisma.organizationMember.findUnique({
       where: {
