@@ -66,6 +66,7 @@ model Monitor {
 model MonitorCheck {
   id             String   @id @default(uuid())
   monitorId      String
+  jobId          String?  @unique
   success        Boolean
   statusCode     Int?
   responseTimeMs Int?

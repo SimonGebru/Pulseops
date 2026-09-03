@@ -5,11 +5,29 @@ import { executeHttpCheck } from "./httpCheck.js";
 
 type RunMonitorCheckInput = {
   monitorId: string;
+  jobId?: string;
 };
 
 export async function runMonitorCheck({
   monitorId,
+  jobId,
 }: RunMonitorCheckInput) {
+  if (jobId) {
+    const existingCheck = await prisma.monitorCheck.findUnique({
+      where: {
+        jobId,
+      },
+    });
+
+    if (existingCheck) {
+      console.log(
+        `Job ${jobId} has already been processed, skipping duplicate`,
+      );
+
+      return existingCheck;
+    }
+  }
+
   const monitor = await prisma.monitor.findUnique({
     where: {
       id: monitorId,
@@ -30,6 +48,7 @@ export async function runMonitorCheck({
   const check = await prisma.monitorCheck.create({
     data: {
       monitorId: monitor.id,
+      jobId: jobId ?? null,
       success: result.success,
       statusCode: result.statusCode,
       responseTimeMs: result.responseTimeMs,

@@ -2,7 +2,7 @@ import "dotenv/config";
 
 import { prisma } from "@pulseops/database";
 
-let keepAliveTimer: NodeJS.Timeout | undefined;
+import { pollForMonitorCheckJobs } from "./queue/sqsConsumer.js";
 
 async function main() {
   console.log("PulseOps worker started");
@@ -12,18 +12,11 @@ async function main() {
   console.log("Worker connected to database");
   console.log("Worker ready for monitor check jobs");
 
-  // Temporary keep-alive until the worker gets a real queue consumer.
-  keepAliveTimer = setInterval(() => {
-    // Intentionally empty.
-  }, 60_000);
+  await pollForMonitorCheckJobs();
 }
 
 async function shutdown(signal: string) {
   console.log(`${signal} received, shutting down worker`);
-
-  if (keepAliveTimer) {
-    clearInterval(keepAliveTimer);
-  }
 
   await prisma.$disconnect();
 

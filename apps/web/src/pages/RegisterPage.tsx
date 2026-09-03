@@ -33,7 +33,9 @@ function RegisterPage() {
       const data = await response.json();
 
       if (!response.ok) {
-        setError(data.error?.message ?? "Registration failed");
+        setError(
+          data.error?.message ?? "Registration failed",
+        );
         return;
       }
 
@@ -46,54 +48,97 @@ function RegisterPage() {
   }
 
   return (
-    <main>
-      <h1>Create your PulseOps account</h1>
+    <main className="auth-page">
+      <section className="auth-card">
+        <div className="auth-brand">
+          <div className="auth-logo">P</div>
 
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label htmlFor="name">Name</label>
-          <input
-            id="name"
-            type="text"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            required
-          />
+          <div>
+            <p className="auth-brand-name">PulseOps</p>
+            <p className="auth-brand-tagline">
+              Monitor. Detect. Respond.
+            </p>
+          </div>
         </div>
 
-        <div>
-          <label htmlFor="email">Email</label>
-          <input
-            id="email"
-            type="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            required
-          />
+        <div className="auth-header">
+          <h1>Create your account</h1>
+          <p>
+            Start monitoring your services and catching incidents
+            before your users do.
+          </p>
         </div>
 
-        <div>
-          <label htmlFor="password">Password</label>
-          <input
-            id="password"
-            type="password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            minLength={8}
-            required
-          />
-        </div>
+        <form className="auth-form" onSubmit={handleSubmit}>
+          <div className="auth-field">
+            <label htmlFor="name">Name</label>
 
-        {error && <p>{error}</p>}
+            <input
+              id="name"
+              type="text"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="Your name"
+              autoComplete="name"
+              required
+            />
+          </div>
 
-        <button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Creating account..." : "Create account"}
-        </button>
-      </form>
+          <div className="auth-field">
+            <label htmlFor="email">Email</label>
 
-      <p>
-        Already have an account? <Link to="/login">Log in</Link>
-      </p>
+            <input
+              id="email"
+              type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="you@example.com"
+              autoComplete="email"
+              required
+            />
+          </div>
+
+          <div className="auth-field">
+            <label htmlFor="password">Password</label>
+
+            <input
+              id="password"
+              type="password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder="At least 8 characters"
+              autoComplete="new-password"
+              minLength={8}
+              required
+            />
+
+            <span className="auth-field-hint">
+              Minimum 8 characters
+            </span>
+          </div>
+
+          {error && (
+            <div className="auth-error" role="alert">
+              {error}
+            </div>
+          )}
+
+          <button
+            className="auth-submit"
+            type="submit"
+            disabled={isSubmitting}
+          >
+            {isSubmitting
+              ? "Creating account..."
+              : "Create account"}
+          </button>
+        </form>
+
+        <p className="auth-switch">
+          Already have an account?{" "}
+          <Link to="/login">Log in</Link>
+        </p>
+      </section>
     </main>
   );
 }

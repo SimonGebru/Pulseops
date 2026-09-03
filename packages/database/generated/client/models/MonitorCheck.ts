@@ -39,6 +39,7 @@ export type MonitorCheckSumAggregateOutputType = {
 export type MonitorCheckMinAggregateOutputType = {
   id: string | null
   monitorId: string | null
+  jobId: string | null
   success: boolean | null
   statusCode: number | null
   responseTimeMs: number | null
@@ -50,6 +51,7 @@ export type MonitorCheckMinAggregateOutputType = {
 export type MonitorCheckMaxAggregateOutputType = {
   id: string | null
   monitorId: string | null
+  jobId: string | null
   success: boolean | null
   statusCode: number | null
   responseTimeMs: number | null
@@ -61,6 +63,7 @@ export type MonitorCheckMaxAggregateOutputType = {
 export type MonitorCheckCountAggregateOutputType = {
   id: number
   monitorId: number
+  jobId: number
   success: number
   statusCode: number
   responseTimeMs: number
@@ -84,6 +87,7 @@ export type MonitorCheckSumAggregateInputType = {
 export type MonitorCheckMinAggregateInputType = {
   id?: true
   monitorId?: true
+  jobId?: true
   success?: true
   statusCode?: true
   responseTimeMs?: true
@@ -95,6 +99,7 @@ export type MonitorCheckMinAggregateInputType = {
 export type MonitorCheckMaxAggregateInputType = {
   id?: true
   monitorId?: true
+  jobId?: true
   success?: true
   statusCode?: true
   responseTimeMs?: true
@@ -106,6 +111,7 @@ export type MonitorCheckMaxAggregateInputType = {
 export type MonitorCheckCountAggregateInputType = {
   id?: true
   monitorId?: true
+  jobId?: true
   success?: true
   statusCode?: true
   responseTimeMs?: true
@@ -204,6 +210,7 @@ export type MonitorCheckGroupByArgs<ExtArgs extends runtime.Types.Extensions.Int
 export type MonitorCheckGroupByOutputType = {
   id: string
   monitorId: string
+  jobId: string | null
   success: boolean
   statusCode: number | null
   responseTimeMs: number | null
@@ -238,6 +245,7 @@ export type MonitorCheckWhereInput = {
   NOT?: Prisma.MonitorCheckWhereInput | Prisma.MonitorCheckWhereInput[]
   id?: Prisma.StringFilter<"MonitorCheck"> | string
   monitorId?: Prisma.StringFilter<"MonitorCheck"> | string
+  jobId?: Prisma.StringNullableFilter<"MonitorCheck"> | string | null
   success?: Prisma.BoolFilter<"MonitorCheck"> | boolean
   statusCode?: Prisma.IntNullableFilter<"MonitorCheck"> | number | null
   responseTimeMs?: Prisma.IntNullableFilter<"MonitorCheck"> | number | null
@@ -250,6 +258,7 @@ export type MonitorCheckWhereInput = {
 export type MonitorCheckOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   monitorId?: Prisma.SortOrder
+  jobId?: Prisma.SortOrderInput | Prisma.SortOrder
   success?: Prisma.SortOrder
   statusCode?: Prisma.SortOrderInput | Prisma.SortOrder
   responseTimeMs?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -261,6 +270,7 @@ export type MonitorCheckOrderByWithRelationInput = {
 
 export type MonitorCheckWhereUniqueInput = Prisma.AtLeast<{
   id?: string
+  jobId?: string
   AND?: Prisma.MonitorCheckWhereInput | Prisma.MonitorCheckWhereInput[]
   OR?: Prisma.MonitorCheckWhereInput[]
   NOT?: Prisma.MonitorCheckWhereInput | Prisma.MonitorCheckWhereInput[]
@@ -272,11 +282,12 @@ export type MonitorCheckWhereUniqueInput = Prisma.AtLeast<{
   errorMessage?: Prisma.StringNullableFilter<"MonitorCheck"> | string | null
   checkedAt?: Prisma.DateTimeFilter<"MonitorCheck"> | Date | string
   monitor?: Prisma.XOR<Prisma.MonitorScalarRelationFilter, Prisma.MonitorWhereInput>
-}, "id">
+}, "id" | "jobId">
 
 export type MonitorCheckOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   monitorId?: Prisma.SortOrder
+  jobId?: Prisma.SortOrderInput | Prisma.SortOrder
   success?: Prisma.SortOrder
   statusCode?: Prisma.SortOrderInput | Prisma.SortOrder
   responseTimeMs?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -296,6 +307,7 @@ export type MonitorCheckScalarWhereWithAggregatesInput = {
   NOT?: Prisma.MonitorCheckScalarWhereWithAggregatesInput | Prisma.MonitorCheckScalarWhereWithAggregatesInput[]
   id?: Prisma.StringWithAggregatesFilter<"MonitorCheck"> | string
   monitorId?: Prisma.StringWithAggregatesFilter<"MonitorCheck"> | string
+  jobId?: Prisma.StringNullableWithAggregatesFilter<"MonitorCheck"> | string | null
   success?: Prisma.BoolWithAggregatesFilter<"MonitorCheck"> | boolean
   statusCode?: Prisma.IntNullableWithAggregatesFilter<"MonitorCheck"> | number | null
   responseTimeMs?: Prisma.IntNullableWithAggregatesFilter<"MonitorCheck"> | number | null
@@ -306,6 +318,7 @@ export type MonitorCheckScalarWhereWithAggregatesInput = {
 
 export type MonitorCheckCreateInput = {
   id?: string
+  jobId?: string | null
   success: boolean
   statusCode?: number | null
   responseTimeMs?: number | null
@@ -318,6 +331,7 @@ export type MonitorCheckCreateInput = {
 export type MonitorCheckUncheckedCreateInput = {
   id?: string
   monitorId: string
+  jobId?: string | null
   success: boolean
   statusCode?: number | null
   responseTimeMs?: number | null
@@ -328,6 +342,7 @@ export type MonitorCheckUncheckedCreateInput = {
 
 export type MonitorCheckUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  jobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   success?: Prisma.BoolFieldUpdateOperationsInput | boolean
   statusCode?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   responseTimeMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -340,6 +355,7 @@ export type MonitorCheckUpdateInput = {
 export type MonitorCheckUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   monitorId?: Prisma.StringFieldUpdateOperationsInput | string
+  jobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   success?: Prisma.BoolFieldUpdateOperationsInput | boolean
   statusCode?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   responseTimeMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -351,6 +367,7 @@ export type MonitorCheckUncheckedUpdateInput = {
 export type MonitorCheckCreateManyInput = {
   id?: string
   monitorId: string
+  jobId?: string | null
   success: boolean
   statusCode?: number | null
   responseTimeMs?: number | null
@@ -361,6 +378,7 @@ export type MonitorCheckCreateManyInput = {
 
 export type MonitorCheckUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  jobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   success?: Prisma.BoolFieldUpdateOperationsInput | boolean
   statusCode?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   responseTimeMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -372,6 +390,7 @@ export type MonitorCheckUpdateManyMutationInput = {
 export type MonitorCheckUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   monitorId?: Prisma.StringFieldUpdateOperationsInput | string
+  jobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   success?: Prisma.BoolFieldUpdateOperationsInput | boolean
   statusCode?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   responseTimeMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -393,6 +412,7 @@ export type MonitorCheckOrderByRelationAggregateInput = {
 export type MonitorCheckCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   monitorId?: Prisma.SortOrder
+  jobId?: Prisma.SortOrder
   success?: Prisma.SortOrder
   statusCode?: Prisma.SortOrder
   responseTimeMs?: Prisma.SortOrder
@@ -409,6 +429,7 @@ export type MonitorCheckAvgOrderByAggregateInput = {
 export type MonitorCheckMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   monitorId?: Prisma.SortOrder
+  jobId?: Prisma.SortOrder
   success?: Prisma.SortOrder
   statusCode?: Prisma.SortOrder
   responseTimeMs?: Prisma.SortOrder
@@ -420,6 +441,7 @@ export type MonitorCheckMaxOrderByAggregateInput = {
 export type MonitorCheckMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   monitorId?: Prisma.SortOrder
+  jobId?: Prisma.SortOrder
   success?: Prisma.SortOrder
   statusCode?: Prisma.SortOrder
   responseTimeMs?: Prisma.SortOrder
@@ -475,6 +497,10 @@ export type MonitorCheckUncheckedUpdateManyWithoutMonitorNestedInput = {
   deleteMany?: Prisma.MonitorCheckScalarWhereInput | Prisma.MonitorCheckScalarWhereInput[]
 }
 
+export type NullableStringFieldUpdateOperationsInput = {
+  set?: string | null
+}
+
 export type NullableIntFieldUpdateOperationsInput = {
   set?: number | null
   increment?: number
@@ -483,12 +509,9 @@ export type NullableIntFieldUpdateOperationsInput = {
   divide?: number
 }
 
-export type NullableStringFieldUpdateOperationsInput = {
-  set?: string | null
-}
-
 export type MonitorCheckCreateWithoutMonitorInput = {
   id?: string
+  jobId?: string | null
   success: boolean
   statusCode?: number | null
   responseTimeMs?: number | null
@@ -499,6 +522,7 @@ export type MonitorCheckCreateWithoutMonitorInput = {
 
 export type MonitorCheckUncheckedCreateWithoutMonitorInput = {
   id?: string
+  jobId?: string | null
   success: boolean
   statusCode?: number | null
   responseTimeMs?: number | null
@@ -539,6 +563,7 @@ export type MonitorCheckScalarWhereInput = {
   NOT?: Prisma.MonitorCheckScalarWhereInput | Prisma.MonitorCheckScalarWhereInput[]
   id?: Prisma.StringFilter<"MonitorCheck"> | string
   monitorId?: Prisma.StringFilter<"MonitorCheck"> | string
+  jobId?: Prisma.StringNullableFilter<"MonitorCheck"> | string | null
   success?: Prisma.BoolFilter<"MonitorCheck"> | boolean
   statusCode?: Prisma.IntNullableFilter<"MonitorCheck"> | number | null
   responseTimeMs?: Prisma.IntNullableFilter<"MonitorCheck"> | number | null
@@ -549,6 +574,7 @@ export type MonitorCheckScalarWhereInput = {
 
 export type MonitorCheckCreateManyMonitorInput = {
   id?: string
+  jobId?: string | null
   success: boolean
   statusCode?: number | null
   responseTimeMs?: number | null
@@ -559,6 +585,7 @@ export type MonitorCheckCreateManyMonitorInput = {
 
 export type MonitorCheckUpdateWithoutMonitorInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  jobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   success?: Prisma.BoolFieldUpdateOperationsInput | boolean
   statusCode?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   responseTimeMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -569,6 +596,7 @@ export type MonitorCheckUpdateWithoutMonitorInput = {
 
 export type MonitorCheckUncheckedUpdateWithoutMonitorInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  jobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   success?: Prisma.BoolFieldUpdateOperationsInput | boolean
   statusCode?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   responseTimeMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -579,6 +607,7 @@ export type MonitorCheckUncheckedUpdateWithoutMonitorInput = {
 
 export type MonitorCheckUncheckedUpdateManyWithoutMonitorInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  jobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   success?: Prisma.BoolFieldUpdateOperationsInput | boolean
   statusCode?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   responseTimeMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -592,6 +621,7 @@ export type MonitorCheckUncheckedUpdateManyWithoutMonitorInput = {
 export type MonitorCheckSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   monitorId?: boolean
+  jobId?: boolean
   success?: boolean
   statusCode?: boolean
   responseTimeMs?: boolean
@@ -604,6 +634,7 @@ export type MonitorCheckSelect<ExtArgs extends runtime.Types.Extensions.Internal
 export type MonitorCheckSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   monitorId?: boolean
+  jobId?: boolean
   success?: boolean
   statusCode?: boolean
   responseTimeMs?: boolean
@@ -616,6 +647,7 @@ export type MonitorCheckSelectCreateManyAndReturn<ExtArgs extends runtime.Types.
 export type MonitorCheckSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   monitorId?: boolean
+  jobId?: boolean
   success?: boolean
   statusCode?: boolean
   responseTimeMs?: boolean
@@ -628,6 +660,7 @@ export type MonitorCheckSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.
 export type MonitorCheckSelectScalar = {
   id?: boolean
   monitorId?: boolean
+  jobId?: boolean
   success?: boolean
   statusCode?: boolean
   responseTimeMs?: boolean
@@ -636,7 +669,7 @@ export type MonitorCheckSelectScalar = {
   checkedAt?: boolean
 }
 
-export type MonitorCheckOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "monitorId" | "success" | "statusCode" | "responseTimeMs" | "errorType" | "errorMessage" | "checkedAt", ExtArgs["result"]["monitorCheck"]>
+export type MonitorCheckOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "monitorId" | "jobId" | "success" | "statusCode" | "responseTimeMs" | "errorType" | "errorMessage" | "checkedAt", ExtArgs["result"]["monitorCheck"]>
 export type MonitorCheckInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   monitor?: boolean | Prisma.MonitorDefaultArgs<ExtArgs>
 }
@@ -655,6 +688,7 @@ export type $MonitorCheckPayload<ExtArgs extends runtime.Types.Extensions.Intern
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     monitorId: string
+    jobId: string | null
     success: boolean
     statusCode: number | null
     responseTimeMs: number | null
@@ -1087,6 +1121,7 @@ export interface Prisma__MonitorCheckClient<T, Null = never, ExtArgs extends run
 export interface MonitorCheckFieldRefs {
   readonly id: Prisma.FieldRef<"MonitorCheck", 'String'>
   readonly monitorId: Prisma.FieldRef<"MonitorCheck", 'String'>
+  readonly jobId: Prisma.FieldRef<"MonitorCheck", 'String'>
   readonly success: Prisma.FieldRef<"MonitorCheck", 'Boolean'>
   readonly statusCode: Prisma.FieldRef<"MonitorCheck", 'Int'>
   readonly responseTimeMs: Prisma.FieldRef<"MonitorCheck", 'Int'>

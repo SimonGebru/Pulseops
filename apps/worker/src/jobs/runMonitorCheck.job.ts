@@ -2,11 +2,15 @@ import { runMonitorCheck } from "@pulseops/monitoring";
 
 export async function processMonitorCheckJob(
   monitorId: string,
+  jobId: string,
 ) {
-  console.log(`Running monitor check: ${monitorId}`);
+  console.log(
+    `Running monitor check: ${monitorId} (job ${jobId})`,
+  );
 
   const check = await runMonitorCheck({
     monitorId,
+    jobId,
   });
 
   console.log(

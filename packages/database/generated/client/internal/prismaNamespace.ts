@@ -959,6 +959,7 @@ export type MonitorScalarFieldEnum = (typeof MonitorScalarFieldEnum)[keyof typeo
 export const MonitorCheckScalarFieldEnum = {
   id: 'id',
   monitorId: 'monitorId',
+  jobId: 'jobId',
   success: 'success',
   statusCode: 'statusCode',
   responseTimeMs: 'responseTimeMs',

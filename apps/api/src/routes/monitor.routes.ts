@@ -7,7 +7,7 @@ import {
   createMonitorSchema,
   updateMonitorSchema,
 } from "../schemas/monitor.schema.js";
-import { runMonitorCheck } from "@pulseops/monitoring";
+import { enqueueMonitorCheck } from "../services/monitorQueue.service.js";
 import { getMonitorStats } from "../services/monitorStats.service.js";
 import { getMonitorHistory } from "../services/monitorHistory.service.js";
 
@@ -235,41 +235,44 @@ monitorRouter.patch("/:monitorId", async (
     },
   });
 });
-monitorRouter.post("/:monitorId/check", async (
+monitorRouter.post(
+  "/:monitorId/check",
+  async (
     req: Request<{
       organizationId: string;
       monitorId: string;
     }>,
     res,
   ) => {
-  const { organizationId, monitorId } = req.params;
+    const { organizationId, monitorId } = req.params;
 
-  const monitor = await prisma.monitor.findFirst({
-    where: {
-      id: monitorId,
-      organizationId,
-    },
-  });
-
-  if (!monitor) {
-    return res.status(404).json({
-      error: {
-        code: "MONITOR_NOT_FOUND",
-        message: "Monitor not found",
+    const monitor = await prisma.monitor.findFirst({
+      where: {
+        id: monitorId,
+        organizationId,
       },
     });
-  }
 
-  const check = await runMonitorCheck({
-    monitorId: monitor.id,
-  });
+    if (!monitor) {
+      return res.status(404).json({
+        error: {
+          code: "MONITOR_NOT_FOUND",
+          message: "Monitor not found",
+        },
+      });
+    }
 
-  return res.status(201).json({
-    data: {
-      check,
-    },
-  });
-});
+    const job = await enqueueMonitorCheck({
+      monitorId: monitor.id,
+    });
+
+    return res.status(202).json({
+      data: {
+        job,
+      },
+    });
+  },
+);
 monitorRouter.get("/:monitorId/stats", async (
     req: Request<{
       organizationId: string;
