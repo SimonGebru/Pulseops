@@ -4,10 +4,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/index.ts",
-    "build": "tsc",
-    "start": "node dist/index.js"
-  },
+  "dev": "tsx watch src/index.ts",
+  "scheduler:dev": "tsx src/scheduler.ts",
+  "build": "tsc",
+  "start": "node dist/index.js",
+  "scheduler:start": "node dist/scheduler.js"
+},
   "dependencies": {
     "@aws-sdk/client-sqs": "^3.1125.0",
     "@pulseops/database": "^1.0.0",

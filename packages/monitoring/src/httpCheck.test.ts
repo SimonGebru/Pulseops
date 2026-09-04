@@ -6,9 +6,14 @@ import {
   describe,
   expect,
   it,
+  vi,
 } from "vitest";
 
-import { executeHttpCheck } from "./httpCheck.js";
+vi.mock("./urlSafety.js", () => ({
+  assertSafeMonitorUrl: vi.fn(async () => undefined),
+}));
+
+const { executeHttpCheck } = await import("./httpCheck.js");
 
 let server: http.Server;
 let baseUrl: string;
@@ -32,6 +37,28 @@ beforeAll(async () => {
         res.statusCode = 200;
         res.end("slow");
       }, 200);
+      return;
+    }
+
+    if (req.url === "/large-content-length") {
+      res.statusCode = 200;
+      res.setHeader("Content-Length", "2000000");
+      res.end("too large");
+      return;
+    }
+
+    if (req.url === "/large-stream") {
+      res.statusCode = 200;
+
+      const chunk = Buffer.alloc(250_000, "a");
+
+      res.write(chunk);
+      res.write(chunk);
+      res.write(chunk);
+      res.write(chunk);
+      res.write(chunk);
+
+      res.end();
       return;
     }
 
@@ -131,5 +158,31 @@ describe("executeHttpCheck", () => {
     expect(result.success).toBe(false);
     expect(result.statusCode).toBeNull();
     expect(result.errorType).toBe("DNS_ERROR");
+  });
+
+  it("returns RESPONSE_TOO_LARGE when Content-Length exceeds the limit", async () => {
+    const result = await executeHttpCheck({
+      url: `${baseUrl}/large-content-length`,
+      method: "GET",
+      timeoutMs: 1000,
+      expectedStatus: 200,
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.statusCode).toBeNull();
+    expect(result.errorType).toBe("RESPONSE_TOO_LARGE");
+  });
+
+  it("returns RESPONSE_TOO_LARGE when a streamed response exceeds the limit", async () => {
+    const result = await executeHttpCheck({
+      url: `${baseUrl}/large-stream`,
+      method: "GET",
+      timeoutMs: 1000,
+      expectedStatus: 200,
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.statusCode).toBeNull();
+    expect(result.errorType).toBe("RESPONSE_TOO_LARGE");
   });
 });

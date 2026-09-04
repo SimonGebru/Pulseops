@@ -1,10 +1,18 @@
-import { Router, type Request } from "express";
+import {
+  type NextFunction,
+  Router,
+  type Request,
+  type Response,
+} from "express";
+import { rateLimit } from "express-rate-limit";
 
 import { prisma } from "../lib/prisma.js";
 import { requireAuth } from "../middleware/requireAuth.js";
 import { requireOrganizationMember } from "../middleware/requireOrganizationMember.js";
 import {
+  activeMonitorSchema,
   createMonitorSchema,
+  monitorIdSchema,
   updateMonitorSchema,
 } from "../schemas/monitor.schema.js";
 import { enqueueMonitorCheck } from "../services/monitorQueue.service.js";
@@ -15,6 +23,45 @@ const monitorRouter = Router({
   mergeParams: true,
 });
 
+const manualCheckLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  skip: () => process.env.NODE_ENV === "test",
+  message: {
+    error: {
+      code: "RATE_LIMITED",
+      message:
+        "Too many manual monitor checks. Please try again later.",
+    },
+  },
+});
+
+function requireValidMonitorId(
+  req: Request<{
+    organizationId: string;
+    monitorId: string;
+  }>,
+  res: Response,
+  next: NextFunction,
+) {
+  const result = monitorIdSchema.safeParse(
+    req.params.monitorId,
+  );
+
+  if (!result.success) {
+    return res.status(400).json({
+      error: {
+        code: "INVALID_MONITOR_ID",
+        message: "Monitor ID must be a valid UUID",
+      },
+    });
+  }
+
+  next();
+}
+
 monitorRouter.use(requireAuth);
 monitorRouter.use(requireOrganizationMember);
 
@@ -24,33 +71,35 @@ monitorRouter.post(
     req: Request<{ organizationId: string }>,
     res,
   ) => {
-  const result = createMonitorSchema.safeParse(req.body);
+    const result = createMonitorSchema.safeParse(req.body);
 
-  if (!result.success) {
-    return res.status(400).json({
-      error: {
-        code: "VALIDATION_ERROR",
-        message: "Invalid monitor data",
-        details: result.error.flatten(),
+    if (!result.success) {
+      return res.status(400).json({
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "Invalid monitor data",
+          details: result.error.flatten(),
+        },
+      });
+    }
+
+    const { organizationId } = req.params;
+
+    const monitor = await prisma.monitor.create({
+      data: {
+        organizationId,
+        ...result.data,
+        nextCheckAt: new Date(),
       },
     });
-  }
 
-  const { organizationId } = req.params;
-
-  const monitor = await prisma.monitor.create({
-    data: {
-      organizationId,
-      ...result.data,
-    },
-  });
-
-  return res.status(201).json({
-    data: {
-      monitor,
-    },
-  });
-});
+    return res.status(201).json({
+      data: {
+        monitor,
+      },
+    });
+  },
+);
 
 monitorRouter.get(
   "/",
@@ -58,185 +107,215 @@ monitorRouter.get(
     req: Request<{ organizationId: string }>,
     res,
   ) => {
-  const { organizationId } = req.params;
+    const { organizationId } = req.params;
 
-  const monitors = await prisma.monitor.findMany({
-    where: {
-      organizationId,
-    },
-    orderBy: {
-      createdAt: "desc",
-    },
-    include: {
-      checks: {
-        orderBy: {
-          checkedAt: "desc",
+    const monitors = await prisma.monitor.findMany({
+      where: {
+        organizationId,
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+      include: {
+        checks: {
+          orderBy: {
+            checkedAt: "desc",
+          },
+          take: 1,
         },
-        take: 1,
       },
-    },
-  });
+    });
 
-  return res.status(200).json({
-    data: {
-      monitors,
-    },
-  });
-});
-monitorRouter.patch("/:monitorId/active", async (
+    return res.status(200).json({
+      data: {
+        monitors,
+      },
+    });
+  },
+);
+
+monitorRouter.use(
+  "/:monitorId",
+  requireValidMonitorId,
+);
+
+monitorRouter.patch(
+  "/:monitorId/active",
+  async (
     req: Request<{
       organizationId: string;
       monitorId: string;
     }>,
     res,
   ) => {
-  const { organizationId, monitorId } = req.params;
-  const { active } = req.body;
+    const { organizationId, monitorId } = req.params;
 
-  if (typeof active !== "boolean") {
-    return res.status(400).json({
-      error: {
-        code: "VALIDATION_ERROR",
-        message: "active must be a boolean",
-      },
-    });
-  }
+    const result = activeMonitorSchema.safeParse(
+      req.body,
+    );
 
-  const existingMonitor = await prisma.monitor.findFirst({
-    where: {
-      id: monitorId,
-      organizationId,
-    },
-  });
+    if (!result.success) {
+      return res.status(400).json({
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "Invalid active state",
+          details: result.error.flatten(),
+        },
+      });
+    }
 
-  if (!existingMonitor) {
-    return res.status(404).json({
-      error: {
-        code: "MONITOR_NOT_FOUND",
-        message: "Monitor not found",
-      },
-    });
-  }
+    const { active } = result.data;
 
-  const monitor = await prisma.monitor.update({
-    where: {
-      id: monitorId,
-    },
-    data: {
-      active,
-    },
-  });
+    const existingMonitor =
+      await prisma.monitor.findFirst({
+        where: {
+          id: monitorId,
+          organizationId,
+        },
+      });
 
-  return res.status(200).json({
-    data: {
-      monitor,
-    },
-  });
-});
-monitorRouter.delete("/:monitorId", async (
-    req: Request<{
-      organizationId: string;
-      monitorId: string;
-    }>,
-    res,
-  ) => {
-  const { organizationId, monitorId } = req.params;
+    if (!existingMonitor) {
+      return res.status(404).json({
+        error: {
+          code: "MONITOR_NOT_FOUND",
+          message: "Monitor not found",
+        },
+      });
+    }
 
-  const existingMonitor = await prisma.monitor.findFirst({
-    where: {
-      id: monitorId,
-      organizationId,
-    },
-  });
-
-  if (!existingMonitor) {
-    return res.status(404).json({
-      error: {
-        code: "MONITOR_NOT_FOUND",
-        message: "Monitor not found",
-      },
-    });
-  }
-
-  await prisma.$transaction([
-    prisma.incident.deleteMany({
-      where: {
-        monitorId,
-      },
-    }),
-
-    prisma.monitorCheck.deleteMany({
-      where: {
-        monitorId,
-      },
-    }),
-
-    prisma.monitor.delete({
+    const monitor = await prisma.monitor.update({
       where: {
         id: monitorId,
       },
-    }),
-  ]);
+      data: {
+        active,
+      },
+    });
 
-  return res.status(204).send();
-});
+    return res.status(200).json({
+      data: {
+        monitor,
+      },
+    });
+  },
+);
 
-monitorRouter.patch("/:monitorId", async (
+monitorRouter.delete(
+  "/:monitorId",
+  async (
     req: Request<{
       organizationId: string;
       monitorId: string;
     }>,
     res,
   ) => {
-  const { organizationId, monitorId } = req.params;
+    const { organizationId, monitorId } = req.params;
 
-  const result = updateMonitorSchema.safeParse(req.body);
+    const existingMonitor =
+      await prisma.monitor.findFirst({
+        where: {
+          id: monitorId,
+          organizationId,
+        },
+      });
 
-  if (!result.success) {
-    return res.status(400).json({
-      error: {
-        code: "VALIDATION_ERROR",
-        message: "Invalid monitor data",
-        details: result.error.flatten(),
-      },
-    });
-  }
+    if (!existingMonitor) {
+      return res.status(404).json({
+        error: {
+          code: "MONITOR_NOT_FOUND",
+          message: "Monitor not found",
+        },
+      });
+    }
 
-  const existingMonitor = await prisma.monitor.findFirst({
-    where: {
-      id: monitorId,
-      organizationId,
-    },
-  });
+    await prisma.$transaction([
+      prisma.incident.deleteMany({
+        where: {
+          monitorId,
+        },
+      }),
 
-  if (!existingMonitor) {
-    return res.status(404).json({
-      error: {
-        code: "MONITOR_NOT_FOUND",
-        message: "Monitor not found",
-      },
-    });
-  }
+      prisma.monitorCheck.deleteMany({
+        where: {
+          monitorId,
+        },
+      }),
 
-  const monitor = await prisma.monitor.update({
-  where: {
-    id: monitorId,
+      prisma.monitor.delete({
+        where: {
+          id: monitorId,
+        },
+      }),
+    ]);
+
+    return res.status(204).send();
   },
-  data: Object.fromEntries(
-    Object.entries(result.data).filter(
-      ([, value]) => value !== undefined,
-    ),
-  ),
-});
+);
 
-  return res.status(200).json({
-    data: {
-      monitor,
-    },
-  });
-});
+monitorRouter.patch(
+  "/:monitorId",
+  async (
+    req: Request<{
+      organizationId: string;
+      monitorId: string;
+    }>,
+    res,
+  ) => {
+    const { organizationId, monitorId } = req.params;
+
+    const result = updateMonitorSchema.safeParse(
+      req.body,
+    );
+
+    if (!result.success) {
+      return res.status(400).json({
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "Invalid monitor data",
+          details: result.error.flatten(),
+        },
+      });
+    }
+
+    const existingMonitor =
+      await prisma.monitor.findFirst({
+        where: {
+          id: monitorId,
+          organizationId,
+        },
+      });
+
+    if (!existingMonitor) {
+      return res.status(404).json({
+        error: {
+          code: "MONITOR_NOT_FOUND",
+          message: "Monitor not found",
+        },
+      });
+    }
+
+    const monitor = await prisma.monitor.update({
+      where: {
+        id: monitorId,
+      },
+      data: Object.fromEntries(
+        Object.entries(result.data).filter(
+          ([, value]) => value !== undefined,
+        ),
+      ),
+    });
+
+    return res.status(200).json({
+      data: {
+        monitor,
+      },
+    });
+  },
+);
+
 monitorRouter.post(
   "/:monitorId/check",
+  manualCheckLimiter,
   async (
     req: Request<{
       organizationId: string;
@@ -273,41 +352,45 @@ monitorRouter.post(
     });
   },
 );
-monitorRouter.get("/:monitorId/stats", async (
+
+monitorRouter.get(
+  "/:monitorId/stats",
+  async (
     req: Request<{
       organizationId: string;
       monitorId: string;
     }>,
     res,
   ) => {
-  const { organizationId, monitorId } = req.params;
+    const { organizationId, monitorId } = req.params;
 
-  const monitor = await prisma.monitor.findFirst({
-    where: {
-      id: monitorId,
-      organizationId,
-    },
-  });
-
-  if (!monitor) {
-    return res.status(404).json({
-      error: {
-        code: "MONITOR_NOT_FOUND",
-        message: "Monitor not found",
+    const monitor = await prisma.monitor.findFirst({
+      where: {
+        id: monitorId,
+        organizationId,
       },
     });
-  }
 
-  const stats = await getMonitorStats({
-    monitorId: monitor.id,
-  });
+    if (!monitor) {
+      return res.status(404).json({
+        error: {
+          code: "MONITOR_NOT_FOUND",
+          message: "Monitor not found",
+        },
+      });
+    }
 
-  return res.status(200).json({
-    data: {
-      stats,
-    },
-  });
-});
+    const stats = await getMonitorStats({
+      monitorId: monitor.id,
+    });
+
+    return res.status(200).json({
+      data: {
+        stats,
+      },
+    });
+  },
+);
 
 monitorRouter.get(
   "/:monitorId/history",
@@ -347,4 +430,5 @@ monitorRouter.get(
     });
   },
 );
+
 export default monitorRouter;

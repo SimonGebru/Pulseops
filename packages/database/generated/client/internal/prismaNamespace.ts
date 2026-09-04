@@ -950,7 +950,8 @@ export const MonitorScalarFieldEnum = {
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   consecutiveFailures: 'consecutiveFailures',
-  consecutiveSuccesses: 'consecutiveSuccesses'
+  consecutiveSuccesses: 'consecutiveSuccesses',
+  nextCheckAt: 'nextCheckAt'
 } as const
 
 export type MonitorScalarFieldEnum = (typeof MonitorScalarFieldEnum)[keyof typeof MonitorScalarFieldEnum]

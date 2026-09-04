@@ -1,8 +1,22 @@
 import request from "supertest";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
-import app from "../app.js";
 import { prisma } from "../lib/prisma.js";
+
+vi.mock("../services/monitorQueue.service.js", () => ({
+  enqueueMonitorCheck: vi.fn(async () => ({
+    messageId: "test-message-id",
+  })),
+}));
+
+const { default: app } = await import("../app.js");
 
 beforeEach(async () => {
   await prisma.incident.deleteMany();
@@ -512,7 +526,7 @@ it("rejects invalid monitor updates", async () => {
   expect(response.body.error.code).toBe("VALIDATION_ERROR");
 });
 
-it("runs a monitor check on demand", async () => {
+it("queues a monitor check on demand", async () => {
   const agent = request.agent(app);
 
   const registerResponse = await agent
@@ -547,17 +561,11 @@ it("runs a monitor check on demand", async () => {
     `/organizations/${organizationId}/monitors/${monitorId}/check`,
   );
 
-  expect(response.status).toBe(201);
+  expect(response.status).toBe(202);
 
-  expect(response.body.data.check).toMatchObject({
-    monitorId,
-    success: true,
-    statusCode: 200,
+  expect(response.body.data.job).toEqual({
+    messageId: "test-message-id",
   });
-
-  expect(
-    response.body.data.check.responseTimeMs,
-  ).toBeGreaterThanOrEqual(0);
 
   const savedChecks = await prisma.monitorCheck.findMany({
     where: {
@@ -565,7 +573,7 @@ it("runs a monitor check on demand", async () => {
     },
   });
 
-  expect(savedChecks).toHaveLength(1);
+  expect(savedChecks).toHaveLength(0);
 });
 it("returns statistics for a monitor", async () => {
   const agent = request.agent(app);

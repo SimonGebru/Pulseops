@@ -1,6 +1,11 @@
-import type { NextFunction, Request, Response } from "express";
+import type {
+  NextFunction,
+  Request,
+  Response,
+} from "express";
 
 import { prisma } from "../lib/prisma.js";
+import { organizationIdSchema } from "../schemas/monitor.schema.js";
 
 export async function requireOrganizationMember(
   req: Request<{ organizationId: string }>,
@@ -19,29 +24,35 @@ export async function requireOrganizationMember(
     });
   }
 
-  if (!organizationId) {
+  const organizationIdResult =
+    organizationIdSchema.safeParse(organizationId);
+
+  if (!organizationIdResult.success) {
     return res.status(400).json({
       error: {
-        code: "ORGANIZATION_ID_REQUIRED",
-        message: "Organization ID is required",
+        code: "INVALID_ORGANIZATION_ID",
+        message: "Organization ID must be a valid UUID",
       },
     });
   }
 
-  const membership = await prisma.organizationMember.findUnique({
-    where: {
-      userId_organizationId: {
-        userId,
-        organizationId,
+  const membership =
+    await prisma.organizationMember.findUnique({
+      where: {
+        userId_organizationId: {
+          userId,
+          organizationId:
+            organizationIdResult.data,
+        },
       },
-    },
-  });
+    });
 
   if (!membership) {
     return res.status(403).json({
       error: {
         code: "FORBIDDEN",
-        message: "You do not have access to this organization",
+        message:
+          "You do not have access to this organization",
       },
     });
   }

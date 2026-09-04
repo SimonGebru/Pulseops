@@ -1,8 +1,5 @@
-import http from "node:http";
-
 import {
   afterAll,
-  beforeAll,
   beforeEach,
   describe,
   expect,
@@ -11,28 +8,6 @@ import {
 
 import { prisma } from "../lib/prisma.js";
 import { runMonitorCheck } from "@pulseops/monitoring";
-
-let server: http.Server;
-let baseUrl: string;
-
-beforeAll(async () => {
-  server = http.createServer((_req, res) => {
-    res.statusCode = 200;
-    res.end("ok");
-  });
-
-  await new Promise<void>((resolve) => {
-    server.listen(0, "127.0.0.1", resolve);
-  });
-
-  const address = server.address();
-
-  if (!address || typeof address === "string") {
-    throw new Error("Could not determine test server address");
-  }
-
-  baseUrl = `http://127.0.0.1:${address.port}`;
-});
 
 beforeEach(async () => {
   await prisma.incident.deleteMany();
@@ -44,17 +19,6 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
-  await new Promise<void>((resolve, reject) => {
-    server.close((error) => {
-      if (error) {
-        reject(error);
-        return;
-      }
-
-      resolve();
-    });
-  });
-
   await prisma.$disconnect();
 });
 
@@ -70,27 +34,39 @@ describe("runMonitorCheck", () => {
       data: {
         organizationId: organization.id,
         name: "Test API",
-        url: `${baseUrl}/health`,
+        url: "https://example.com/health",
         method: "GET",
         timeoutMs: 1000,
         expectedStatus: 200,
       },
     });
 
-    const check = await runMonitorCheck({
-      monitorId: monitor.id,
-    });
+    const check = await runMonitorCheck(
+      {
+        monitorId: monitor.id,
+      },
+      {
+        executeCheck: async () => ({
+          success: true,
+          statusCode: 200,
+          responseTimeMs: 25,
+          errorType: null,
+          errorMessage: null,
+        }),
+      },
+    );
 
     expect(check.success).toBe(true);
     expect(check.statusCode).toBe(200);
     expect(check.responseTimeMs).toBeGreaterThanOrEqual(0);
     expect(check.errorType).toBeNull();
 
-    const savedCheck = await prisma.monitorCheck.findUnique({
-      where: {
-        id: check.id,
-      },
-    });
+    const savedCheck =
+      await prisma.monitorCheck.findUnique({
+        where: {
+          id: check.id,
+        },
+      });
 
     expect(savedCheck).not.toBeNull();
     expect(savedCheck?.monitorId).toBe(monitor.id);

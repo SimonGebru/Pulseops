@@ -1,5 +1,4 @@
 import { prisma } from "@pulseops/database";
-
 import { evaluateIncidentState } from "./incidentEngine.js";
 import { executeHttpCheck } from "./httpCheck.js";
 
@@ -8,10 +7,16 @@ type RunMonitorCheckInput = {
   jobId?: string;
 };
 
-export async function runMonitorCheck({
-  monitorId,
-  jobId,
-}: RunMonitorCheckInput) {
+type RunMonitorCheckDependencies = {
+  executeCheck?: typeof executeHttpCheck;
+};
+
+export async function runMonitorCheck(
+  { monitorId, jobId }: RunMonitorCheckInput,
+  dependencies: RunMonitorCheckDependencies = {},
+) {
+  const executeCheck =
+    dependencies.executeCheck ?? executeHttpCheck;
   if (jobId) {
     const existingCheck = await prisma.monitorCheck.findUnique({
       where: {
@@ -38,12 +43,12 @@ export async function runMonitorCheck({
     throw new Error("Monitor not found");
   }
 
-  const result = await executeHttpCheck({
-    url: monitor.url,
-    method: monitor.method,
-    timeoutMs: monitor.timeoutMs,
-    expectedStatus: monitor.expectedStatus,
-  });
+  const result = await executeCheck({
+  url: monitor.url,
+  method: monitor.method,
+  timeoutMs: monitor.timeoutMs,
+  expectedStatus: monitor.expectedStatus,
+});
 
   const check = await prisma.monitorCheck.create({
     data: {
@@ -74,6 +79,10 @@ export async function runMonitorCheck({
     incidentOpen: Boolean(openIncident),
   });
 
+  const nextCheckAt = new Date(
+    Date.now() + monitor.intervalSeconds * 1000,
+  );
+
   await prisma.monitor.update({
     where: {
       id: monitor.id,
@@ -83,6 +92,7 @@ export async function runMonitorCheck({
         incidentState.consecutiveFailures,
       consecutiveSuccesses:
         incidentState.consecutiveSuccesses,
+      nextCheckAt,
     },
   });
 

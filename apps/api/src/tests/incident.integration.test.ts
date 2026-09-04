@@ -1,8 +1,5 @@
-import http from "node:http";
-
 import {
   afterAll,
-  beforeAll,
   beforeEach,
   describe,
   expect,
@@ -12,39 +9,23 @@ import {
 import { prisma } from "../lib/prisma.js";
 import { runMonitorCheck } from "@pulseops/monitoring";
 
-let server: http.Server;
-let baseUrl: string;
+const failingCheck = async () => ({
+  success: false,
+  statusCode: 500,
+  responseTimeMs: 25,
+  errorType: "STATUS_MISMATCH",
+  errorMessage: "Expected status 200 but received 500",
+});
 
-let shouldSucceed = false;
-
-beforeAll(async () => {
-  server = http.createServer((_req, res) => {
-    if (shouldSucceed) {
-      res.statusCode = 200;
-      res.end("ok");
-      return;
-    }
-
-    res.statusCode = 500;
-    res.end("error");
-  });
-
-  await new Promise<void>((resolve) => {
-    server.listen(0, "127.0.0.1", resolve);
-  });
-
-  const address = server.address();
-
-  if (!address || typeof address === "string") {
-    throw new Error("Could not determine test server address");
-  }
-
-  baseUrl = `http://127.0.0.1:${address.port}`;
+const successfulCheck = async () => ({
+  success: true,
+  statusCode: 200,
+  responseTimeMs: 20,
+  errorType: null,
+  errorMessage: null,
 });
 
 beforeEach(async () => {
-  shouldSucceed = false;
-
   await prisma.incident.deleteMany();
   await prisma.monitorCheck.deleteMany();
   await prisma.monitor.deleteMany();
@@ -54,17 +35,6 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
-  await new Promise<void>((resolve, reject) => {
-    server.close((error) => {
-      if (error) {
-        reject(error);
-        return;
-      }
-
-      resolve();
-    });
-  });
-
   await prisma.$disconnect();
 });
 
@@ -80,30 +50,46 @@ describe("Incident engine integration", () => {
       data: {
         organizationId: organization.id,
         name: "Failing API",
-        url: baseUrl,
+        url: "https://example.com",
         expectedStatus: 200,
       },
     });
 
-    await runMonitorCheck({
-      monitorId: monitor.id,
-    });
-
-    await runMonitorCheck({
-      monitorId: monitor.id,
-    });
-
-    const beforeThreshold = await prisma.incident.findMany({
-      where: {
+    await runMonitorCheck(
+      {
         monitorId: monitor.id,
       },
-    });
+      {
+        executeCheck: failingCheck,
+      },
+    );
+
+    await runMonitorCheck(
+      {
+        monitorId: monitor.id,
+      },
+      {
+        executeCheck: failingCheck,
+      },
+    );
+
+    const beforeThreshold =
+      await prisma.incident.findMany({
+        where: {
+          monitorId: monitor.id,
+        },
+      });
 
     expect(beforeThreshold).toHaveLength(0);
 
-    await runMonitorCheck({
-      monitorId: monitor.id,
-    });
+    await runMonitorCheck(
+      {
+        monitorId: monitor.id,
+      },
+      {
+        executeCheck: failingCheck,
+      },
+    );
 
     const incidents = await prisma.incident.findMany({
       where: {
@@ -111,28 +97,34 @@ describe("Incident engine integration", () => {
       },
     });
 
-   expect(incidents).toHaveLength(1);
+    expect(incidents).toHaveLength(1);
 
-const incident = incidents[0];
+    const incident = incidents[0];
 
-expect(incident).toBeDefined();
+    expect(incident).toBeDefined();
 
-expect(incident).toMatchObject({
-  monitorId: monitor.id,
-  status: "OPEN",
-  reason: "STATUS_MISMATCH",
-});
-
-expect(incident?.resolvedAt).toBeNull();
-
-    const updatedMonitor = await prisma.monitor.findUnique({
-      where: {
-        id: monitor.id,
-      },
+    expect(incident).toMatchObject({
+      monitorId: monitor.id,
+      status: "OPEN",
+      reason: "STATUS_MISMATCH",
     });
 
-    expect(updatedMonitor?.consecutiveFailures).toBe(3);
-    expect(updatedMonitor?.consecutiveSuccesses).toBe(0);
+    expect(incident?.resolvedAt).toBeNull();
+
+    const updatedMonitor =
+      await prisma.monitor.findUnique({
+        where: {
+          id: monitor.id,
+        },
+      });
+
+    expect(
+      updatedMonitor?.consecutiveFailures,
+    ).toBe(3);
+
+    expect(
+      updatedMonitor?.consecutiveSuccesses,
+    ).toBe(0);
   });
 
   it("resolves an incident after two consecutive successes", async () => {
@@ -146,45 +138,63 @@ expect(incident?.resolvedAt).toBeNull();
       data: {
         organizationId: organization.id,
         name: "Recovering API",
-        url: baseUrl,
+        url: "https://example.com",
         expectedStatus: 200,
       },
     });
 
-    // Three failures should open the incident.
-    await runMonitorCheck({
-      monitorId: monitor.id,
-    });
-
-    await runMonitorCheck({
-      monitorId: monitor.id,
-    });
-
-    await runMonitorCheck({
-      monitorId: monitor.id,
-    });
-
-    const openIncident = await prisma.incident.findFirst({
-      where: {
+    await runMonitorCheck(
+      {
         monitorId: monitor.id,
-        status: "OPEN",
       },
-    });
+      {
+        executeCheck: failingCheck,
+      },
+    );
+
+    await runMonitorCheck(
+      {
+        monitorId: monitor.id,
+      },
+      {
+        executeCheck: failingCheck,
+      },
+    );
+
+    await runMonitorCheck(
+      {
+        monitorId: monitor.id,
+      },
+      {
+        executeCheck: failingCheck,
+      },
+    );
+
+    const openIncident =
+      await prisma.incident.findFirst({
+        where: {
+          monitorId: monitor.id,
+          status: "OPEN",
+        },
+      });
 
     expect(openIncident).not.toBeNull();
 
-    shouldSucceed = true;
-
-    // First success is not enough to resolve it.
-    await runMonitorCheck({
-      monitorId: monitor.id,
-    });
-
-    const afterFirstSuccess = await prisma.incident.findUnique({
-      where: {
-        id: openIncident!.id,
+    await runMonitorCheck(
+      {
+        monitorId: monitor.id,
       },
-    });
+      {
+        executeCheck: successfulCheck,
+      },
+    );
+
+    const afterFirstSuccess =
+      await prisma.incident.findUnique({
+        where: {
+          id: openIncident!.id,
+        },
+      });
 
     expect(afterFirstSuccess?.status).toBe("OPEN");
     expect(afterFirstSuccess?.resolvedAt).toBeNull();
@@ -204,28 +214,39 @@ expect(incident?.resolvedAt).toBeNull();
       monitorAfterFirstSuccess?.consecutiveSuccesses,
     ).toBe(1);
 
-    // Second consecutive success should resolve it.
-    await runMonitorCheck({
-      monitorId: monitor.id,
-    });
-
-    const resolvedIncident = await prisma.incident.findUnique({
-      where: {
-        id: openIncident!.id,
+    await runMonitorCheck(
+      {
+        monitorId: monitor.id,
       },
-    });
+      {
+        executeCheck: successfulCheck,
+      },
+    );
+
+    const resolvedIncident =
+      await prisma.incident.findUnique({
+        where: {
+          id: openIncident!.id,
+        },
+      });
 
     expect(resolvedIncident?.status).toBe("RESOLVED");
     expect(resolvedIncident?.resolvedAt).not.toBeNull();
 
-    const recoveredMonitor = await prisma.monitor.findUnique({
-      where: {
-        id: monitor.id,
-      },
-    });
+    const recoveredMonitor =
+      await prisma.monitor.findUnique({
+        where: {
+          id: monitor.id,
+        },
+      });
 
-    expect(recoveredMonitor?.consecutiveFailures).toBe(0);
-    expect(recoveredMonitor?.consecutiveSuccesses).toBe(2);
+    expect(
+      recoveredMonitor?.consecutiveFailures,
+    ).toBe(0);
+
+    expect(
+      recoveredMonitor?.consecutiveSuccesses,
+    ).toBe(2);
   });
 
   it("does not create duplicate incidents while one is already open", async () => {
@@ -239,18 +260,55 @@ expect(incident?.resolvedAt).toBeNull();
       data: {
         organizationId: organization.id,
         name: "Down API",
-        url: baseUrl,
+        url: "https://example.com",
         expectedStatus: 200,
       },
     });
 
-    await runMonitorCheck({ monitorId: monitor.id });
-    await runMonitorCheck({ monitorId: monitor.id });
-    await runMonitorCheck({ monitorId: monitor.id });
+    await runMonitorCheck(
+      {
+        monitorId: monitor.id,
+      },
+      {
+        executeCheck: failingCheck,
+      },
+    );
 
-    // More failures while the incident is already open.
-    await runMonitorCheck({ monitorId: monitor.id });
-    await runMonitorCheck({ monitorId: monitor.id });
+    await runMonitorCheck(
+      {
+        monitorId: monitor.id,
+      },
+      {
+        executeCheck: failingCheck,
+      },
+    );
+
+    await runMonitorCheck(
+      {
+        monitorId: monitor.id,
+      },
+      {
+        executeCheck: failingCheck,
+      },
+    );
+
+    await runMonitorCheck(
+      {
+        monitorId: monitor.id,
+      },
+      {
+        executeCheck: failingCheck,
+      },
+    );
+
+    await runMonitorCheck(
+      {
+        monitorId: monitor.id,
+      },
+      {
+        executeCheck: failingCheck,
+      },
+    );
 
     const incidents = await prisma.incident.findMany({
       where: {
@@ -260,9 +318,9 @@ expect(incident?.resolvedAt).toBeNull();
 
     expect(incidents).toHaveLength(1);
 
-const incident = incidents[0];
+    const incident = incidents[0];
 
-expect(incident).toBeDefined();
-expect(incident?.status).toBe("OPEN");
+    expect(incident).toBeDefined();
+    expect(incident?.status).toBe("OPEN");
   });
 });

@@ -1,9 +1,6 @@
 import { z } from "zod";
 
-export const createMonitorSchema = z.object({
-  name: z.string().trim().min(2).max(100),
-
-  url: z
+const httpUrlSchema = z
   .string()
   .trim()
   .refine(
@@ -11,7 +8,10 @@ export const createMonitorSchema = z.object({
       try {
         const url = new URL(value);
 
-        return url.protocol === "http:" || url.protocol === "https:";
+        return (
+          url.protocol === "http:" ||
+          url.protocol === "https:"
+        );
       } catch {
         return false;
       }
@@ -19,46 +19,78 @@ export const createMonitorSchema = z.object({
     {
       message: "URL must be a valid HTTP or HTTPS URL",
     },
-  ),
+  );
 
-  method: z
-    .enum(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"])
-    .default("GET"),
+export const organizationIdSchema = z.string().uuid();
 
-  intervalSeconds: z.number().int().min(30).max(86400).default(60),
+export const monitorIdSchema = z.string().uuid();
 
-  timeoutMs: z.number().int().min(500).max(30000).default(5000),
-
-  expectedStatus: z.number().int().min(100).max(599).default(200),
-});
-export const updateMonitorSchema = z
+export const activeMonitorSchema = z
   .object({
-    name: z.string().trim().min(2).max(100).optional(),
+    active: z.boolean(),
+  })
+  .strict();
 
-    url: z
-      .string()
-      .trim()
-      .refine(
-        (value) => {
-          try {
-            const url = new URL(value);
+export const createMonitorSchema = z
+  .object({
+    name: z.string().trim().min(2).max(100),
 
-            return (
-              url.protocol === "http:" ||
-              url.protocol === "https:"
-            );
-          } catch {
-            return false;
-          }
-        },
-        {
-          message: "URL must be a valid HTTP or HTTPS URL",
-        },
-      )
-      .optional(),
+    url: httpUrlSchema,
 
     method: z
-      .enum(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"])
+      .enum([
+        "GET",
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE",
+        "HEAD",
+      ])
+      .default("GET"),
+
+    intervalSeconds: z
+      .number()
+      .int()
+      .min(30)
+      .max(86400)
+      .default(60),
+
+    timeoutMs: z
+      .number()
+      .int()
+      .min(500)
+      .max(30000)
+      .default(5000),
+
+    expectedStatus: z
+      .number()
+      .int()
+      .min(100)
+      .max(599)
+      .default(200),
+  })
+  .strict();
+
+export const updateMonitorSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(2)
+      .max(100)
+      .optional(),
+
+    url: httpUrlSchema.optional(),
+
+    method: z
+      .enum([
+        "GET",
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE",
+        "HEAD",
+      ])
       .optional(),
 
     intervalSeconds: z
@@ -82,6 +114,10 @@ export const updateMonitorSchema = z
       .max(599)
       .optional(),
   })
-  .refine((data) => Object.keys(data).length > 0, {
-    message: "At least one field must be provided",
-  });
+  .strict()
+  .refine(
+    (data) => Object.keys(data).length > 0,
+    {
+      message: "At least one field must be provided",
+    },
+  );

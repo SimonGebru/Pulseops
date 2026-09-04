@@ -56,6 +56,7 @@ export type MonitorMinAggregateOutputType = {
   updatedAt: Date | null
   consecutiveFailures: number | null
   consecutiveSuccesses: number | null
+  nextCheckAt: Date | null
 }
 
 export type MonitorMaxAggregateOutputType = {
@@ -72,6 +73,7 @@ export type MonitorMaxAggregateOutputType = {
   updatedAt: Date | null
   consecutiveFailures: number | null
   consecutiveSuccesses: number | null
+  nextCheckAt: Date | null
 }
 
 export type MonitorCountAggregateOutputType = {
@@ -88,6 +90,7 @@ export type MonitorCountAggregateOutputType = {
   updatedAt: number
   consecutiveFailures: number
   consecutiveSuccesses: number
+  nextCheckAt: number
   _all: number
 }
 
@@ -122,6 +125,7 @@ export type MonitorMinAggregateInputType = {
   updatedAt?: true
   consecutiveFailures?: true
   consecutiveSuccesses?: true
+  nextCheckAt?: true
 }
 
 export type MonitorMaxAggregateInputType = {
@@ -138,6 +142,7 @@ export type MonitorMaxAggregateInputType = {
   updatedAt?: true
   consecutiveFailures?: true
   consecutiveSuccesses?: true
+  nextCheckAt?: true
 }
 
 export type MonitorCountAggregateInputType = {
@@ -154,6 +159,7 @@ export type MonitorCountAggregateInputType = {
   updatedAt?: true
   consecutiveFailures?: true
   consecutiveSuccesses?: true
+  nextCheckAt?: true
   _all?: true
 }
 
@@ -257,6 +263,7 @@ export type MonitorGroupByOutputType = {
   updatedAt: Date
   consecutiveFailures: number
   consecutiveSuccesses: number
+  nextCheckAt: Date | null
   _count: MonitorCountAggregateOutputType | null
   _avg: MonitorAvgAggregateOutputType | null
   _sum: MonitorSumAggregateOutputType | null
@@ -296,6 +303,7 @@ export type MonitorWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"Monitor"> | Date | string
   consecutiveFailures?: Prisma.IntFilter<"Monitor"> | number
   consecutiveSuccesses?: Prisma.IntFilter<"Monitor"> | number
+  nextCheckAt?: Prisma.DateTimeNullableFilter<"Monitor"> | Date | string | null
   organization?: Prisma.XOR<Prisma.OrganizationScalarRelationFilter, Prisma.OrganizationWhereInput>
   checks?: Prisma.MonitorCheckListRelationFilter
   incidents?: Prisma.IncidentListRelationFilter
@@ -315,6 +323,7 @@ export type MonitorOrderByWithRelationInput = {
   updatedAt?: Prisma.SortOrder
   consecutiveFailures?: Prisma.SortOrder
   consecutiveSuccesses?: Prisma.SortOrder
+  nextCheckAt?: Prisma.SortOrderInput | Prisma.SortOrder
   organization?: Prisma.OrganizationOrderByWithRelationInput
   checks?: Prisma.MonitorCheckOrderByRelationAggregateInput
   incidents?: Prisma.IncidentOrderByRelationAggregateInput
@@ -337,6 +346,7 @@ export type MonitorWhereUniqueInput = Prisma.AtLeast<{
   updatedAt?: Prisma.DateTimeFilter<"Monitor"> | Date | string
   consecutiveFailures?: Prisma.IntFilter<"Monitor"> | number
   consecutiveSuccesses?: Prisma.IntFilter<"Monitor"> | number
+  nextCheckAt?: Prisma.DateTimeNullableFilter<"Monitor"> | Date | string | null
   organization?: Prisma.XOR<Prisma.OrganizationScalarRelationFilter, Prisma.OrganizationWhereInput>
   checks?: Prisma.MonitorCheckListRelationFilter
   incidents?: Prisma.IncidentListRelationFilter
@@ -356,6 +366,7 @@ export type MonitorOrderByWithAggregationInput = {
   updatedAt?: Prisma.SortOrder
   consecutiveFailures?: Prisma.SortOrder
   consecutiveSuccesses?: Prisma.SortOrder
+  nextCheckAt?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.MonitorCountOrderByAggregateInput
   _avg?: Prisma.MonitorAvgOrderByAggregateInput
   _max?: Prisma.MonitorMaxOrderByAggregateInput
@@ -380,6 +391,7 @@ export type MonitorScalarWhereWithAggregatesInput = {
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Monitor"> | Date | string
   consecutiveFailures?: Prisma.IntWithAggregatesFilter<"Monitor"> | number
   consecutiveSuccesses?: Prisma.IntWithAggregatesFilter<"Monitor"> | number
+  nextCheckAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Monitor"> | Date | string | null
 }
 
 export type MonitorCreateInput = {
@@ -395,6 +407,7 @@ export type MonitorCreateInput = {
   updatedAt?: Date | string
   consecutiveFailures?: number
   consecutiveSuccesses?: number
+  nextCheckAt?: Date | string | null
   organization: Prisma.OrganizationCreateNestedOneWithoutMonitorsInput
   checks?: Prisma.MonitorCheckCreateNestedManyWithoutMonitorInput
   incidents?: Prisma.IncidentCreateNestedManyWithoutMonitorInput
@@ -414,6 +427,7 @@ export type MonitorUncheckedCreateInput = {
   updatedAt?: Date | string
   consecutiveFailures?: number
   consecutiveSuccesses?: number
+  nextCheckAt?: Date | string | null
   checks?: Prisma.MonitorCheckUncheckedCreateNestedManyWithoutMonitorInput
   incidents?: Prisma.IncidentUncheckedCreateNestedManyWithoutMonitorInput
 }
@@ -431,6 +445,7 @@ export type MonitorUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   consecutiveFailures?: Prisma.IntFieldUpdateOperationsInput | number
   consecutiveSuccesses?: Prisma.IntFieldUpdateOperationsInput | number
+  nextCheckAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutMonitorsNestedInput
   checks?: Prisma.MonitorCheckUpdateManyWithoutMonitorNestedInput
   incidents?: Prisma.IncidentUpdateManyWithoutMonitorNestedInput
@@ -450,6 +465,7 @@ export type MonitorUncheckedUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   consecutiveFailures?: Prisma.IntFieldUpdateOperationsInput | number
   consecutiveSuccesses?: Prisma.IntFieldUpdateOperationsInput | number
+  nextCheckAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   checks?: Prisma.MonitorCheckUncheckedUpdateManyWithoutMonitorNestedInput
   incidents?: Prisma.IncidentUncheckedUpdateManyWithoutMonitorNestedInput
 }
@@ -468,6 +484,7 @@ export type MonitorCreateManyInput = {
   updatedAt?: Date | string
   consecutiveFailures?: number
   consecutiveSuccesses?: number
+  nextCheckAt?: Date | string | null
 }
 
 export type MonitorUpdateManyMutationInput = {
@@ -483,6 +500,7 @@ export type MonitorUpdateManyMutationInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   consecutiveFailures?: Prisma.IntFieldUpdateOperationsInput | number
   consecutiveSuccesses?: Prisma.IntFieldUpdateOperationsInput | number
+  nextCheckAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type MonitorUncheckedUpdateManyInput = {
@@ -499,6 +517,7 @@ export type MonitorUncheckedUpdateManyInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   consecutiveFailures?: Prisma.IntFieldUpdateOperationsInput | number
   consecutiveSuccesses?: Prisma.IntFieldUpdateOperationsInput | number
+  nextCheckAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type MonitorListRelationFilter = {
@@ -525,6 +544,7 @@ export type MonitorCountOrderByAggregateInput = {
   updatedAt?: Prisma.SortOrder
   consecutiveFailures?: Prisma.SortOrder
   consecutiveSuccesses?: Prisma.SortOrder
+  nextCheckAt?: Prisma.SortOrder
 }
 
 export type MonitorAvgOrderByAggregateInput = {
@@ -549,6 +569,7 @@ export type MonitorMaxOrderByAggregateInput = {
   updatedAt?: Prisma.SortOrder
   consecutiveFailures?: Prisma.SortOrder
   consecutiveSuccesses?: Prisma.SortOrder
+  nextCheckAt?: Prisma.SortOrder
 }
 
 export type MonitorMinOrderByAggregateInput = {
@@ -565,6 +586,7 @@ export type MonitorMinOrderByAggregateInput = {
   updatedAt?: Prisma.SortOrder
   consecutiveFailures?: Prisma.SortOrder
   consecutiveSuccesses?: Prisma.SortOrder
+  nextCheckAt?: Prisma.SortOrder
 }
 
 export type MonitorSumOrderByAggregateInput = {
@@ -638,6 +660,10 @@ export type BoolFieldUpdateOperationsInput = {
   set?: boolean
 }
 
+export type NullableDateTimeFieldUpdateOperationsInput = {
+  set?: Date | string | null
+}
+
 export type MonitorCreateNestedOneWithoutChecksInput = {
   create?: Prisma.XOR<Prisma.MonitorCreateWithoutChecksInput, Prisma.MonitorUncheckedCreateWithoutChecksInput>
   connectOrCreate?: Prisma.MonitorCreateOrConnectWithoutChecksInput
@@ -679,6 +705,7 @@ export type MonitorCreateWithoutOrganizationInput = {
   updatedAt?: Date | string
   consecutiveFailures?: number
   consecutiveSuccesses?: number
+  nextCheckAt?: Date | string | null
   checks?: Prisma.MonitorCheckCreateNestedManyWithoutMonitorInput
   incidents?: Prisma.IncidentCreateNestedManyWithoutMonitorInput
 }
@@ -696,6 +723,7 @@ export type MonitorUncheckedCreateWithoutOrganizationInput = {
   updatedAt?: Date | string
   consecutiveFailures?: number
   consecutiveSuccesses?: number
+  nextCheckAt?: Date | string | null
   checks?: Prisma.MonitorCheckUncheckedCreateNestedManyWithoutMonitorInput
   incidents?: Prisma.IncidentUncheckedCreateNestedManyWithoutMonitorInput
 }
@@ -743,6 +771,7 @@ export type MonitorScalarWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"Monitor"> | Date | string
   consecutiveFailures?: Prisma.IntFilter<"Monitor"> | number
   consecutiveSuccesses?: Prisma.IntFilter<"Monitor"> | number
+  nextCheckAt?: Prisma.DateTimeNullableFilter<"Monitor"> | Date | string | null
 }
 
 export type MonitorCreateWithoutChecksInput = {
@@ -758,6 +787,7 @@ export type MonitorCreateWithoutChecksInput = {
   updatedAt?: Date | string
   consecutiveFailures?: number
   consecutiveSuccesses?: number
+  nextCheckAt?: Date | string | null
   organization: Prisma.OrganizationCreateNestedOneWithoutMonitorsInput
   incidents?: Prisma.IncidentCreateNestedManyWithoutMonitorInput
 }
@@ -776,6 +806,7 @@ export type MonitorUncheckedCreateWithoutChecksInput = {
   updatedAt?: Date | string
   consecutiveFailures?: number
   consecutiveSuccesses?: number
+  nextCheckAt?: Date | string | null
   incidents?: Prisma.IncidentUncheckedCreateNestedManyWithoutMonitorInput
 }
 
@@ -808,6 +839,7 @@ export type MonitorUpdateWithoutChecksInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   consecutiveFailures?: Prisma.IntFieldUpdateOperationsInput | number
   consecutiveSuccesses?: Prisma.IntFieldUpdateOperationsInput | number
+  nextCheckAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutMonitorsNestedInput
   incidents?: Prisma.IncidentUpdateManyWithoutMonitorNestedInput
 }
@@ -826,6 +858,7 @@ export type MonitorUncheckedUpdateWithoutChecksInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   consecutiveFailures?: Prisma.IntFieldUpdateOperationsInput | number
   consecutiveSuccesses?: Prisma.IntFieldUpdateOperationsInput | number
+  nextCheckAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   incidents?: Prisma.IncidentUncheckedUpdateManyWithoutMonitorNestedInput
 }
 
@@ -842,6 +875,7 @@ export type MonitorCreateWithoutIncidentsInput = {
   updatedAt?: Date | string
   consecutiveFailures?: number
   consecutiveSuccesses?: number
+  nextCheckAt?: Date | string | null
   organization: Prisma.OrganizationCreateNestedOneWithoutMonitorsInput
   checks?: Prisma.MonitorCheckCreateNestedManyWithoutMonitorInput
 }
@@ -860,6 +894,7 @@ export type MonitorUncheckedCreateWithoutIncidentsInput = {
   updatedAt?: Date | string
   consecutiveFailures?: number
   consecutiveSuccesses?: number
+  nextCheckAt?: Date | string | null
   checks?: Prisma.MonitorCheckUncheckedCreateNestedManyWithoutMonitorInput
 }
 
@@ -892,6 +927,7 @@ export type MonitorUpdateWithoutIncidentsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   consecutiveFailures?: Prisma.IntFieldUpdateOperationsInput | number
   consecutiveSuccesses?: Prisma.IntFieldUpdateOperationsInput | number
+  nextCheckAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutMonitorsNestedInput
   checks?: Prisma.MonitorCheckUpdateManyWithoutMonitorNestedInput
 }
@@ -910,6 +946,7 @@ export type MonitorUncheckedUpdateWithoutIncidentsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   consecutiveFailures?: Prisma.IntFieldUpdateOperationsInput | number
   consecutiveSuccesses?: Prisma.IntFieldUpdateOperationsInput | number
+  nextCheckAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   checks?: Prisma.MonitorCheckUncheckedUpdateManyWithoutMonitorNestedInput
 }
 
@@ -926,6 +963,7 @@ export type MonitorCreateManyOrganizationInput = {
   updatedAt?: Date | string
   consecutiveFailures?: number
   consecutiveSuccesses?: number
+  nextCheckAt?: Date | string | null
 }
 
 export type MonitorUpdateWithoutOrganizationInput = {
@@ -941,6 +979,7 @@ export type MonitorUpdateWithoutOrganizationInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   consecutiveFailures?: Prisma.IntFieldUpdateOperationsInput | number
   consecutiveSuccesses?: Prisma.IntFieldUpdateOperationsInput | number
+  nextCheckAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   checks?: Prisma.MonitorCheckUpdateManyWithoutMonitorNestedInput
   incidents?: Prisma.IncidentUpdateManyWithoutMonitorNestedInput
 }
@@ -958,6 +997,7 @@ export type MonitorUncheckedUpdateWithoutOrganizationInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   consecutiveFailures?: Prisma.IntFieldUpdateOperationsInput | number
   consecutiveSuccesses?: Prisma.IntFieldUpdateOperationsInput | number
+  nextCheckAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   checks?: Prisma.MonitorCheckUncheckedUpdateManyWithoutMonitorNestedInput
   incidents?: Prisma.IncidentUncheckedUpdateManyWithoutMonitorNestedInput
 }
@@ -975,6 +1015,7 @@ export type MonitorUncheckedUpdateManyWithoutOrganizationInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   consecutiveFailures?: Prisma.IntFieldUpdateOperationsInput | number
   consecutiveSuccesses?: Prisma.IntFieldUpdateOperationsInput | number
+  nextCheckAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 
@@ -1031,6 +1072,7 @@ export type MonitorSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   updatedAt?: boolean
   consecutiveFailures?: boolean
   consecutiveSuccesses?: boolean
+  nextCheckAt?: boolean
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   checks?: boolean | Prisma.Monitor$checksArgs<ExtArgs>
   incidents?: boolean | Prisma.Monitor$incidentsArgs<ExtArgs>
@@ -1051,6 +1093,7 @@ export type MonitorSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   updatedAt?: boolean
   consecutiveFailures?: boolean
   consecutiveSuccesses?: boolean
+  nextCheckAt?: boolean
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["monitor"]>
 
@@ -1068,6 +1111,7 @@ export type MonitorSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   updatedAt?: boolean
   consecutiveFailures?: boolean
   consecutiveSuccesses?: boolean
+  nextCheckAt?: boolean
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["monitor"]>
 
@@ -1085,9 +1129,10 @@ export type MonitorSelectScalar = {
   updatedAt?: boolean
   consecutiveFailures?: boolean
   consecutiveSuccesses?: boolean
+  nextCheckAt?: boolean
 }
 
-export type MonitorOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "name" | "url" | "method" | "intervalSeconds" | "timeoutMs" | "expectedStatus" | "active" | "createdAt" | "updatedAt" | "consecutiveFailures" | "consecutiveSuccesses", ExtArgs["result"]["monitor"]>
+export type MonitorOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "name" | "url" | "method" | "intervalSeconds" | "timeoutMs" | "expectedStatus" | "active" | "createdAt" | "updatedAt" | "consecutiveFailures" | "consecutiveSuccesses" | "nextCheckAt", ExtArgs["result"]["monitor"]>
 export type MonitorInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   checks?: boolean | Prisma.Monitor$checksArgs<ExtArgs>
@@ -1122,6 +1167,7 @@ export type $MonitorPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     updatedAt: Date
     consecutiveFailures: number
     consecutiveSuccesses: number
+    nextCheckAt: Date | null
   }, ExtArgs["result"]["monitor"]>
   composites: {}
 }
@@ -1561,6 +1607,7 @@ export interface MonitorFieldRefs {
   readonly updatedAt: Prisma.FieldRef<"Monitor", 'DateTime'>
   readonly consecutiveFailures: Prisma.FieldRef<"Monitor", 'Int'>
   readonly consecutiveSuccesses: Prisma.FieldRef<"Monitor", 'Int'>
+  readonly nextCheckAt: Prisma.FieldRef<"Monitor", 'DateTime'>
 }
     
 

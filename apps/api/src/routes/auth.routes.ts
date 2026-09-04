@@ -1,9 +1,17 @@
 import { Router } from "express";
 import bcrypt from "bcrypt";
-import jwt from "jsonwebtoken"; 
-import { requireAuth } from "../middleware/requireAuth.js";
+import jwt from "jsonwebtoken";
 
+import { requireAuth } from "../middleware/requireAuth.js";
 import { prisma } from "../lib/prisma.js";
+import {
+  getClearSessionCookieOptions,
+  getJwtSecret,
+  getSessionCookieOptions,
+  JWT_AUDIENCE,
+  JWT_ISSUER,
+  SESSION_COOKIE_NAME,
+} from "../lib/auth.js";
 import {
   loginSchema,
   registerSchema,
@@ -36,7 +44,8 @@ authRouter.post("/register", async (req, res) => {
     return res.status(409).json({
       error: {
         code: "EMAIL_ALREADY_EXISTS",
-        message: "An account with this email already exists",
+        message:
+          "An account with this email already exists",
       },
     });
   }
@@ -48,11 +57,9 @@ authRouter.post("/register", async (req, res) => {
       name,
       email,
       passwordHash,
-
       memberships: {
         create: {
           role: "OWNER",
-
           organization: {
             create: {
               name: `${name}'s Workspace`,
@@ -61,17 +68,14 @@ authRouter.post("/register", async (req, res) => {
         },
       },
     },
-
     select: {
       id: true,
       name: true,
       email: true,
       createdAt: true,
-
       memberships: {
         select: {
           role: true,
-
           organization: {
             select: {
               id: true,
@@ -141,28 +145,23 @@ authRouter.post("/login", async (req, res) => {
     });
   }
 
-  const jwtSecret = process.env.JWT_SECRET;
-
-  if (!jwtSecret) {
-    throw new Error("JWT_SECRET is not defined");
-  }
-
   const token = jwt.sign(
     {
       sub: user.id,
     },
-    jwtSecret,
+    getJwtSecret(),
     {
       expiresIn: "7d",
+      issuer: JWT_ISSUER,
+      audience: JWT_AUDIENCE,
     },
   );
 
-  res.cookie("pulseops_session", token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    maxAge: 7 * 24 * 60 * 60 * 1000,
-  });
+  res.cookie(
+    SESSION_COOKIE_NAME,
+    token,
+    getSessionCookieOptions(),
+  );
 
   return res.status(200).json({
     data: {
@@ -170,69 +169,71 @@ authRouter.post("/login", async (req, res) => {
         id: user.id,
         name: user.name,
         email: user.email,
-        memberships: user.memberships.map((membership) => ({
-          role: membership.role,
-          organization: {
-            id: membership.organization.id,
-            name: membership.organization.name,
-          },
-        })),
+        memberships: user.memberships.map(
+          (membership) => ({
+            role: membership.role,
+            organization: {
+              id: membership.organization.id,
+              name: membership.organization.name,
+            },
+          }),
+        ),
       },
     },
   });
 });
 
-authRouter.get("/me", requireAuth, async (_req, res) => {
-  const userId = res.locals.userId as string;
+authRouter.get(
+  "/me",
+  requireAuth,
+  async (_req, res) => {
+    const userId = res.locals.userId as string;
 
-  const user = await prisma.user.findUnique({
-    where: {
-      id: userId,
-    },
-
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      createdAt: true,
-
-      memberships: {
-        select: {
-          role: true,
-
-          organization: {
-            select: {
-              id: true,
-              name: true,
+    const user = await prisma.user.findUnique({
+      where: {
+        id: userId,
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        createdAt: true,
+        memberships: {
+          select: {
+            role: true,
+            organization: {
+              select: {
+                id: true,
+                name: true,
+              },
             },
           },
         },
       },
-    },
-  });
+    });
 
-  if (!user) {
-    return res.status(401).json({
-      error: {
-        code: "UNAUTHORIZED",
-        message: "User no longer exists",
+    if (!user) {
+      return res.status(401).json({
+        error: {
+          code: "UNAUTHORIZED",
+          message: "User no longer exists",
+        },
+      });
+    }
+
+    return res.status(200).json({
+      data: {
+        user,
       },
     });
-  }
-
-  return res.status(200).json({
-    data: {
-      user,
-    },
-  });
-});
+  },
+);
 
 authRouter.post("/logout", (_req, res) => {
-  res.clearCookie("pulseops_session", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-  });
+  res.clearCookie(
+    SESSION_COOKIE_NAME,
+    getClearSessionCookieOptions(),
+  );
 
   return res.status(200).json({
     data: {
