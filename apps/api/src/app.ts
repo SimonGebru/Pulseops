@@ -65,7 +65,9 @@ app.get("/health/db", async (_req, res) => {
       database: "connected",
       users: userCount,
     });
-  } catch {
+  } catch (error) {
+    console.error("Database health check failed:", error);
+
     res.status(500).json({
       status: "error",
       database: "disconnected",
