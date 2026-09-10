@@ -4,13 +4,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-  "dev": "tsx watch src/index.ts",
-  "scheduler:dev": "tsx src/scheduler.ts",
-  "build": "tsc",
-  "start": "node dist/index.js",
-  "scheduler:start": "node dist/scheduler.js"
-},
+    "dev": "tsx watch src/index.ts",
+    "scheduler:dev": "tsx src/scheduler.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "scheduler:start": "node dist/scheduler.js"
+  },
   "dependencies": {
+    "@aws-sdk/client-ses": "^3.1129.0",
     "@aws-sdk/client-sqs": "^3.1125.0",
     "@pulseops/database": "^1.0.0",
     "@pulseops/monitoring": "^1.0.0",

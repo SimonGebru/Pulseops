@@ -7,8 +7,18 @@ type RunMonitorCheckInput = {
   jobId?: string;
 };
 
+type IncidentOpenedNotificationInput = {
+  incidentId: string;
+  monitorName: string;
+  monitorUrl: string;
+  openedAt: Date;
+};
+
 type RunMonitorCheckDependencies = {
   executeCheck?: typeof executeHttpCheck;
+  onIncidentOpened?: (
+    input: IncidentOpenedNotificationInput,
+  ) => Promise<void>;
 };
 
 export async function runMonitorCheck(
@@ -17,12 +27,14 @@ export async function runMonitorCheck(
 ) {
   const executeCheck =
     dependencies.executeCheck ?? executeHttpCheck;
+
   if (jobId) {
-    const existingCheck = await prisma.monitorCheck.findUnique({
-      where: {
-        jobId,
-      },
-    });
+    const existingCheck =
+      await prisma.monitorCheck.findUnique({
+        where: {
+          jobId,
+        },
+      });
 
     if (existingCheck) {
       console.log(
@@ -44,11 +56,11 @@ export async function runMonitorCheck(
   }
 
   const result = await executeCheck({
-  url: monitor.url,
-  method: monitor.method,
-  timeoutMs: monitor.timeoutMs,
-  expectedStatus: monitor.expectedStatus,
-});
+    url: monitor.url,
+    method: monitor.method,
+    timeoutMs: monitor.timeoutMs,
+    expectedStatus: monitor.expectedStatus,
+  });
 
   const check = await prisma.monitorCheck.create({
     data: {
@@ -74,8 +86,10 @@ export async function runMonitorCheck(
 
   const incidentState = evaluateIncidentState({
     checkSuccess: result.success,
-    consecutiveFailures: monitor.consecutiveFailures,
-    consecutiveSuccesses: monitor.consecutiveSuccesses,
+    consecutiveFailures:
+      monitor.consecutiveFailures,
+    consecutiveSuccesses:
+      monitor.consecutiveSuccesses,
     incidentOpen: Boolean(openIncident),
   });
 
@@ -97,7 +111,7 @@ export async function runMonitorCheck(
   });
 
   if (incidentState.shouldOpenIncident) {
-    await prisma.incident.create({
+    const incident = await prisma.incident.create({
       data: {
         monitorId: monitor.id,
         status: "OPEN",
@@ -106,6 +120,15 @@ export async function runMonitorCheck(
           `Monitor failed ${incidentState.consecutiveFailures} consecutive checks`,
       },
     });
+
+    if (dependencies.onIncidentOpened) {
+      await dependencies.onIncidentOpened({
+        incidentId: incident.id,
+        monitorName: monitor.name,
+        monitorUrl: monitor.url,
+        openedAt: incident.startedAt,
+      });
+    }
   }
 
   if (

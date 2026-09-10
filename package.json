@@ -7,12 +7,14 @@
     "packages/*"
   ],
   "scripts": {
-  "dev:web": "npm run dev --workspace=web",
-  "dev:api": "npm run dev --workspace=api",
-  "dev:worker": "npm run dev --workspace=worker",
-  "format": "prettier . --write",
-  "format:check": "prettier . --check"
-},
+    "dev:web": "npm run dev --workspace=web",
+    "dev:api": "npm run dev --workspace=api",
+    "dev:worker": "npm run dev --workspace=worker",
+    "format": "prettier . --write",
+    "format:check": "prettier . --check",
+    "aws:sleep": "bash scripts/aws-sleep.sh",
+    "aws:wake": "bash scripts/aws-wake.sh"
+  },
   "devDependencies": {
     "prettier": "^3.9.6"
   }
